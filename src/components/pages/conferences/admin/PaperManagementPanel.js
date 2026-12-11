@@ -88,9 +88,6 @@ const PaperManagementPanel = ({ conference, onPaperUpdate }) => {
     const fetchPapers = useCallback(async () => {
         setIsLoading(true);
         try {
-            // --- The API endpoint for this is different from what's in your controller ---
-            // Your controller expects /papers/conference/:id, but your AdminDashboard navigates to /admin/conference-papers/:id
-            // Let's assume the API endpoint is correct as /papers/conference/:id
             const res = await axios.get(`${API_BASE_URL}/papers/conference/${conference.id}`, { headers: { Authorization: `Bearer ${authToken}` } });
 
             // --- THE FIX ---

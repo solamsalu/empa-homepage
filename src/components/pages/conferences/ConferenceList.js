@@ -1,9 +1,18 @@
+// src/components/pages/conferences/ConferenceList.js
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import { Search, Calendar } from 'lucide-react';
 import { API_BASE_URL } from '../../../utils/constants';
 import ConferenceCard, { ConferenceCardSkeleton } from '../../common/ConferenceCard';
+
+const safeParseDate = (dateInput) => {
+    if (!dateInput) return null;
+    if (dateInput instanceof Date) return dateInput;
+    const normalized = typeof dateInput === 'string' ? dateInput.trim().replace(' ', 'T') : dateInput;
+    const d = new Date(normalized);
+    return isNaN(d.getTime()) ? null : d;
+};
 
 const ConferenceList = () => {
     const navigate = useNavigate();
@@ -19,16 +28,19 @@ const ConferenceList = () => {
                 const res = await axios.get(`${API_BASE_URL}/conferences`);
                 const allEvents = res.data.data || [];
                 
-                // Compare dates at midnight so same-day events do not disappear
                 const todayMidnight = new Date();
                 todayMidnight.setHours(0, 0, 0, 0);
                 
                 const upcoming = allEvents
                     .filter(ev => {
-                        const evDate = new Date(ev.date || ev.start_date);
-                        return !isNaN(evDate.getTime()) && evDate >= todayMidnight;
+                        const evDate = safeParseDate(ev.date || ev.start_date);
+                        return evDate && evDate >= todayMidnight;
                     })
-                    .sort((a, b) => new Date(a.date || a.start_date) - new Date(b.date || b.start_date));
+                    .sort((a, b) => {
+                        const da = safeParseDate(a.date || a.start_date);
+                        const db = safeParseDate(b.date || b.start_date);
+                        return (da ? da.getTime() : 0) - (db ? db.getTime() : 0);
+                    });
                     
                 setEvents(upcoming);
             } catch (err) {
@@ -40,7 +52,6 @@ const ConferenceList = () => {
         fetchEvents();
     }, []);
 
-    // Filter Logic (Case-insensitive)
     const filteredEvents = events.filter(event => {
         const type = (event.event_type || 'annual_conference').toLowerCase().trim();
         const matchesFilter = activeFilter === 'all' || type === activeFilter;
@@ -54,7 +65,6 @@ const ConferenceList = () => {
         return matchesFilter && matchesSearch;
     });
 
-    // Real-time counts for each category
     const counts = {
         all: events.length,
         annual_conference: events.filter(e => (e.event_type || 'annual_conference') === 'annual_conference').length,
@@ -83,7 +93,6 @@ const ConferenceList = () => {
 
     return (
         <div className="space-y-8 font-sans">
-            {/* Section Header */}
             <div className="text-center max-w-2xl mx-auto space-y-2">
                 <span className="text-xs font-black uppercase tracking-widest text-blue-600">
                     EMPA Scientific Calendar
@@ -96,9 +105,7 @@ const ConferenceList = () => {
                 </p>
             </div>
 
-            {/* Filter and Search Bar */}
             <div className="bg-white p-4 rounded-3xl border border-slate-200 shadow-sm flex flex-col md:flex-row gap-4 justify-between items-center">
-                {/* 🌟 Category Pills: ALWAYS VISIBLE SO ALL EVENT TYPES CAN BE FILTERED 🌟 */}
                 <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
                     {categories.map(cat => (
                         <button 
@@ -120,7 +127,6 @@ const ConferenceList = () => {
                     ))}
                 </div>
 
-                {/* Search Box */}
                 <div className="relative w-full md:w-72">
                     <Search className="absolute left-3.5 top-2.5 h-4 w-4 text-slate-400" />
                     <input 
@@ -133,7 +139,6 @@ const ConferenceList = () => {
                 </div>
             </div>
 
-            {/* Event Cards Grid */}
             {filteredEvents.length === 0 ? (
                 <div className="text-center py-20 bg-white rounded-3xl border border-dashed border-slate-300 space-y-2">
                     <Calendar className="w-12 h-12 text-slate-300 mx-auto" />

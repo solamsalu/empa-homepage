@@ -88,8 +88,8 @@ const AboutUsPage = () => {
     ];
     
     const conferenceHistory = [
-        { year: "2028", title: "26th International Conference on Mathematics and Mathematics Education and 16th Ethiopian National Mathematics Olympiad", location: "Bahir Dar University", forthcoming:true},
-        { year: "2027", title: "25th International Conference on Mathematics and Mathematics Education and 15th Ethiopian National Mathematics Olympiad", location: "Wolkite University", forthcoming:true},
+        { year: "2028", title: "11th International Conference on Mathematics and Mathematics Education and 5th Ethiopian National Mathematics Olympiad", location: "Bahir Dar University", forthcoming:true},
+        { year: "2027", title: "10th International Conference on Mathematics and Mathematics Education and 4th Ethiopian National Mathematics Olympiad", location: "Wolkite University", forthcoming:true},
         { year: "2026", title: "9th International Conference on Mathematics and Mathematics Education and Ethiopian National Mathematics Olympiad", location: "Wollo University", forthcoming:false },
         { year: "2025", title: "8th International Conference on Mathematics and Mathematics Education and Ethiopian National Mathematics Olympiad", location: "Dilla University", forthcoming:false },
         { year: "2024", title: "7th International Conference on Mathematics and Mathematics Education and Ethiopian National Mathematics Olympiad", location: "Kotebe University of Education", forthcoming:false },

@@ -1,30 +1,84 @@
 import React, { useState } from 'react';
-import { Copy, Check, Quote, X, Download } from 'lucide-react';
+import { Copy, Check, Quote, X } from 'lucide-react';
 import { toast } from 'react-toastify';
 
-const CitationModal = ({ paper, conferenceTitle = "EMPA Annual Conference", onClose }) => {
+// Helper: Strip all HTML tags and LaTeX markup
+const cleanPlainText = (text) => {
+  if (!text) return '';
+  return text
+    .replace(/<[^>]*>?/gm, '')         // Remove HTML tags (<p>, <br>, etc.)
+    .replace(/\$[^$]*\$/g, '')         // Remove inline LaTeX math ($...$)
+    .replace(/\\[a-zA-Z]+/g, '')       // Remove LaTeX slash commands (\alpha, \nabla, etc.)
+    .replace(/[{}]/g, '')              // Remove curly braces
+    .replace(/\s+/g, ' ')              // Collapse whitespace
+    .trim();
+};
+
+const CitationModal = ({ paper, conferenceTitle = "EMPA Annual National Conference on Mathematical Sciences", onClose }) => {
   const [copiedFormat, setCopiedFormat] = useState(null);
   const [activeTab, setActiveTab] = useState('bibtex');
 
   if (!paper) return null;
 
-  const currentYear = new Date(paper.scheduled_session_time || Date.now()).getFullYear();
-  const cleanTitle = paper.title.replace(/\$[^$]*\$/g, '').replace(/\\/g, '');
-  const firstAuthorLastName = (paper.authors_list || 'Author').split(' ')[0].replace(/[^a-zA-Z]/g, '').toLowerCase();
-  const citationKey = `${firstAuthorLastName}${currentYear}${cleanTitle.split(' ')[0].toLowerCase()}`;
+  // 1. Clean Title and Extract Clean Title String
+  const cleanTitle = cleanPlainText(paper.title) || 'Untitled Research Presentation';
+  const paperId = paper.id ? String(paper.id).padStart(4, '0') : '0001';
+  const paperRefCode = `CONF-${paperId}`;
 
-  // Formats
+  // 2. Resolve Year Dynamically from Conference/Submission Date (No Hardcoding)
+  const dateCandidates = [
+    paper.conference_start_date,
+    paper.start_date,
+    paper.scheduled_session_time,
+    paper.submitted_at
+  ];
+  let resolvedYear = new Date().getFullYear();
+  for (const d of dateCandidates) {
+    if (d && !isNaN(new Date(d).getTime())) {
+      resolvedYear = new Date(d).getFullYear();
+      break;
+    }
+  }
+
+  // 3. Format Authors
+  // Raw string for human display (APA/MLA)
+  const rawAuthors = cleanPlainText(paper.authors_list || paper.authors || 'Author');
+  
+  // Format for BibTeX: Replace commas with 'and'
+  const bibtexAuthors = rawAuthors
+    .split(/\s*,\s*|\s*;\s*|\s+and\s+/i)
+    .filter(Boolean)
+    .join(' and ');
+
+  // 4. Generate Clean Citation Key (e.g. Kebede2026Stability)
+  const firstAuthor = (rawAuthors.split(/[\s,]+/)[0] || 'author').replace(/[^a-zA-Z]/g, '').toLowerCase();
+  const firstKeyword = (cleanTitle.split(/\s+/)[0] || 'paper').replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
+  const citationKey = `${firstAuthor}${resolvedYear}${firstKeyword}`;
+
+  // 5. Clean Conference Title
+  const resolvedConfTitle = cleanPlainText(paper.conference_title || conferenceTitle);
+
+  // 6. Verification / Repository URL
+  const certId = `EMPA-CERT-${resolvedYear}-${paperId}`;
+  const verifyUrl = `https://www.eth-math.org/verify-certificate/${certId}`;
+
+  // -------------------------------------------------------------
+  // DYNAMIC CITATION FORMATS (NO HARDCODED PAGES)
+  // -------------------------------------------------------------
   const bibtexCitation = `@inproceedings{${citationKey},
-  title     = {${cleanTitle}},
-  author    = {${paper.authors_list}},
-  booktitle = {Proceedings of the ${conferenceTitle}},
-  year      = {${currentYear}},
-  pages     = {1--8},
-  publisher = {Ethiopian Mathematical Professionals Association (EMPA)}
+  author       = {${bibtexAuthors}},
+  title        = {{${cleanTitle}}},
+  booktitle    = {Proceedings of the ${resolvedConfTitle}},
+  year         = {${resolvedYear}},
+  eid          = {${paperRefCode}},
+  address      = {Addis Ababa, Ethiopia},
+  publisher    = {Ethiopian Mathematics Professionals Association (EMPA)},
+  url          = {${verifyUrl}}
 }`;
 
-  const apaCitation = `${paper.authors_list} (${currentYear}). ${cleanTitle}. In Proceedings of the ${conferenceTitle}. EMPA Publishing.`;
-  const mlaCitation = `${paper.authors_list}. "${cleanTitle}." Proceedings of the ${conferenceTitle}, EMPA, ${currentYear}.`;
+  const apaCitation = `${rawAuthors} (${resolvedYear}). ${cleanTitle}. In Proceedings of the ${resolvedConfTitle} (Art. ${paperRefCode}). Addis Ababa, Ethiopia: EMPA.`;
+
+  const mlaCitation = `${rawAuthors}. "${cleanTitle}." Proceedings of the ${resolvedConfTitle}, EMPA, ${resolvedYear}, art. ${paperRefCode}.`;
 
   const handleCopy = (text, format) => {
     navigator.clipboard.writeText(text);
@@ -38,26 +92,35 @@ const CitationModal = ({ paper, conferenceTitle = "EMPA Annual Conference", onCl
       <div className="bg-white rounded-3xl max-w-xl w-full p-6 sm:p-8 shadow-2xl border border-slate-100 space-y-4">
         
         {/* Header */}
-        <div className="flex justify-between items-start border-b pb-3">
+        <div className="flex justify-between items-start border-b border-slate-100 pb-3">
           <div className="flex items-center gap-2">
             <div className="p-2 bg-blue-50 text-blue-600 rounded-xl">
               <Quote size={18} />
             </div>
             <div>
               <h3 className="text-base font-bold text-slate-900">Cite this Conference Paper</h3>
-              <p className="text-[11px] text-slate-400">Export academic bibliographic entry</p>
+              <p className="text-[11px] text-slate-400">Official academic bibliographic entry</p>
             </div>
           </div>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-600 font-bold p-1">
+          <button 
+            onClick={onClose} 
+            className="text-slate-400 hover:text-slate-600 font-bold p-1 rounded-lg hover:bg-slate-50 transition"
+          >
             <X size={18} />
           </button>
         </div>
 
-        {/* Paper Title Display */}
-        <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
-          <span className="text-[10px] font-black uppercase text-slate-400 block mb-0.5">Paper Reference</span>
-          <p className="text-xs font-bold text-slate-800 leading-snug">{cleanTitle}</p>
-          <p className="text-[11px] text-slate-500 mt-1">Authors: {paper.authors_list}</p>
+        {/* Paper Reference Summary */}
+        <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200 space-y-1">
+          <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block">
+            {paperRefCode} • {resolvedYear}
+          </span>
+          <p className="text-xs font-bold text-slate-900 leading-snug">
+            {cleanTitle}
+          </p>
+          <p className="text-[11px] text-slate-600">
+            <strong>Authors:</strong> {rawAuthors}
+          </p>
         </div>
 
         {/* Format Selector Tabs */}
@@ -75,9 +138,9 @@ const CitationModal = ({ paper, conferenceTitle = "EMPA Annual Conference", onCl
           ))}
         </div>
 
-        {/* Citation Box */}
+        {/* Dynamic Citation Box */}
         <div className="relative">
-          <pre className="p-4 bg-slate-900 text-slate-100 rounded-2xl text-[11px] font-mono whitespace-pre-wrap leading-relaxed overflow-x-auto max-h-48 border border-slate-800">
+          <pre className="p-4 bg-slate-900 text-slate-100 rounded-2xl text-[11px] font-mono whitespace-pre-wrap leading-relaxed overflow-x-auto max-h-52 border border-slate-800">
             {activeTab === 'bibtex' && bibtexCitation}
             {activeTab === 'apa' && apaCitation}
             {activeTab === 'mla' && mlaCitation}
@@ -98,8 +161,11 @@ const CitationModal = ({ paper, conferenceTitle = "EMPA Annual Conference", onCl
 
         {/* Footer info */}
         <div className="flex justify-between items-center pt-2 text-[11px] text-slate-400">
-          <span>Compatible with Overleaf, Mendeley, and Zotero</span>
-          <button onClick={onClose} className="px-4 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl transition">
+          <span>Compatible with LaTeX, Overleaf, Zotero, and Mendeley</span>
+          <button 
+            onClick={onClose} 
+            className="px-4 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl transition"
+          >
             Close
           </button>
         </div>

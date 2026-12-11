@@ -27,9 +27,17 @@ import PrimaryButton from '../../common/PrimaryButton';
 import LatexEditor from '../../common/LatexEditor';
 import LatexRenderer from '../../common/LatexRenderer';
 
+// Cross-browser safe date parser for Safari/WebKit
+const safeParseDate = (dateInput) => {
+  if (!dateInput) return null;
+  if (dateInput instanceof Date) return dateInput;
+  const normalized = typeof dateInput === 'string' ? dateInput.trim().replace(' ', 'T') : dateInput;
+  const d = new Date(normalized);
+  return isNaN(d.getTime()) ? null : d;
+};
+
 const SubmitPaperPage = () => {
-  // 🌟 Consume isSubmissionOpen from AuthContext
-  const { authToken, isLoggedIn, userName, handleLogin, isSubmissionOpen } = useContext(AuthContext);
+  const { authToken, isLoggedIn, userName, handleLogin } = useContext(AuthContext);
   const navigate = useNavigate();
 
   // Conference & Track States
@@ -56,6 +64,7 @@ const SubmitPaperPage = () => {
   const [authName, setAuthName] = useState('');
   const [authEmail, setAuthEmail] = useState('');
   const [authPassword, setAuthPassword] = useState('');
+  const [authConfirmPassword, setAuthConfirmPassword] = useState(''); // 🌟 Confirm Password State
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState('');
 
@@ -65,7 +74,7 @@ const SubmitPaperPage = () => {
     }
   }, [isLoggedIn, userName]);
 
-  // 1. Fetch Active Conferences with Strict Date Validation
+  // 1. Fetch Active Conferences with Cross-Browser Date Validation
   useEffect(() => {
     const fetchConferencesData = async () => {
       setLoadingEvents(true);
@@ -73,32 +82,34 @@ const SubmitPaperPage = () => {
         const activeRes = await axios.get(`${API_BASE_URL}/submissions/active`);
         const rawList = activeRes.data.data || [];
         
-        // In src/components/pages/conferences/SubmitPaperPage.js:
+        const nowMs = Date.now();
+        const trulyActive = rawList.filter(conf => {
+          if (!conf.submission_end_date) return false;
+          const startDate = safeParseDate(conf.submission_start_date);
+          const endDate = safeParseDate(conf.submission_end_date);
+          if (!endDate) return false;
 
-    const nowMs = Date.now();
+          const startMs = startDate ? startDate.getTime() : 0;
+          const endMs = endDate.getTime();
+          return (nowMs >= startMs - 120000) && (nowMs <= endMs);
+        });
 
-    const trulyActive = rawList.filter(conf => {
-        if (!conf.submission_end_date) return false;
-        const startMs = conf.submission_start_date ? new Date(conf.submission_start_date).getTime() : 0;
-        const endMs = new Date(conf.submission_end_date).getTime();
+        setOpenConferences(trulyActive);
         
-        // Open if current time is after start time (with 2-min grace) and before end time
-        return (nowMs >= startMs - 120000) && (nowMs <= endMs);
-    });
-
-    setOpenConferences(trulyActive);
-    
         if (trulyActive.length > 0) {
           const firstConfId = trulyActive[0].conference_id || trulyActive[0].id;
           setSelectedConferenceId(firstConfId.toString());
         } else {
-          // Submissions are closed: Fetch next upcoming conference for the announcement
           try {
             const allConfRes = await axios.get(`${API_BASE_URL}/conferences`);
             const allList = allConfRes.data.data || [];
             const upcoming = allList
               .filter(c => (c.event_type || 'annual_conference') === 'annual_conference')
-              .sort((a, b) => new Date(a.date || a.start_date) - new Date(b.date || b.start_date));
+              .sort((a, b) => {
+                const da = safeParseDate(a.date || a.start_date);
+                const db = safeParseDate(b.date || b.start_date);
+                return (da ? da.getTime() : 0) - (db ? db.getTime() : 0);
+              });
             if (upcoming.length > 0) {
               setNextUpcomingConference(upcoming[0]);
             }
@@ -135,12 +146,24 @@ const SubmitPaperPage = () => {
   const handleFastTrackRegister = async (e) => {
     e.preventDefault();
     setAuthError('');
+
+    // 🌟 Password Match Verification
+    if (authPassword !== authConfirmPassword) {
+      setAuthError('Passwords do not match. Please re-type your password.');
+      return;
+    }
+
+    if (authPassword.length < 6) {
+      setAuthError('Password must be at least 6 characters long.');
+      return;
+    }
+
     setAuthLoading(true);
 
     try {
       const response = await axios.post(`${API_BASE_URL}/members/register-external-author`, {
-        full_name: authName,
-        email: authEmail,
+        full_name: authName.trim(),
+        email: authEmail.trim().toLowerCase(),
         password: authPassword
       });
       const { authToken: token, data } = response.data;
@@ -162,7 +185,7 @@ const SubmitPaperPage = () => {
 
     try {
       const response = await axios.post(`${API_BASE_URL}/members/login`, {
-        email: authEmail,
+        email: authEmail.trim().toLowerCase(),
         password: authPassword
       });
       const { token, data } = response.data;
@@ -213,16 +236,17 @@ const SubmitPaperPage = () => {
     const formData = new FormData();
     formData.append('conferenceId', selectedConferenceId);
     formData.append('trackId', selectedTrackId || '');
-    formData.append('title', title);
-    formData.append('abstract', abstract);
-    formData.append('authorsList', authorsList);
-    formData.append('keywords', keywords);
+    formData.append('title', title.trim());
+    formData.append('abstract', abstract.trim());
+    formData.append('authorsList', authorsList.trim());
+    formData.append('keywords', keywords.trim());
     formData.append('file', paperFile);
 
     try {
       const response = await axios.post(`${API_BASE_URL}/conference-papers/submit`, formData, {
         headers: { 'Content-Type': 'multipart/form-data', 'Authorization': `Bearer ${authToken}` }
       });
+      
       toast.success(response.data.message || 'Paper submitted successfully!');
       navigate('/conferences/author/dashboard');
     } catch (err) {
@@ -232,7 +256,6 @@ const SubmitPaperPage = () => {
     }
   };
 
-  // Loading Screen
   if (loadingEvents) {
     return (
       <div className="py-24 text-center text-slate-500 font-bold text-sm animate-pulse font-sans">
@@ -241,23 +264,16 @@ const SubmitPaperPage = () => {
     );
   }
 
-  // 🌟 TRIPLE-CHECK: Are submissions closed?
-  // Closed if: AuthContext reports closed OR database has 0 active conferences
   const isSubmissionClosed = openConferences.length === 0;
 
-  // =========================================================================
-  // 🌟 CASE 1: SUBMISSIONS ARE CLOSED (FORM COMPLETELY DISAPPEARS) 🌟
-  // =========================================================================
   if (isSubmissionClosed) {
-    const nextDate = nextUpcomingConference?.date || nextUpcomingConference?.start_date;
-    const formattedNextDate = nextDate 
-      ? new Date(nextDate).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+    const nextDateObj = safeParseDate(nextUpcomingConference?.date || nextUpcomingConference?.start_date);
+    const formattedNextDate = nextDateObj
+      ? nextDateObj.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
       : 'Upcoming Academic Cycle';
 
     return (
       <div className="max-w-4xl mx-auto py-8 px-4 font-sans space-y-8 animate-in fade-in duration-300">
-        
-        {/* Closed Banner */}
         <div className="bg-slate-900 rounded-3xl p-8 sm:p-12 text-white shadow-2xl text-center space-y-6">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs font-black uppercase tracking-wider">
             <Clock size={14} className="animate-pulse" /> Call for Papers Concluded
@@ -272,7 +288,6 @@ const SubmitPaperPage = () => {
             </p>
           </div>
 
-          {/* Link to Author Dashboard if logged in */}
           {isLoggedIn && (
             <div className="pt-2">
               <Link 
@@ -285,7 +300,6 @@ const SubmitPaperPage = () => {
           )}
         </div>
 
-        {/* 🌟 ANNOUNCEMENT FOR NEXT ANNUAL CONFERENCE 🌟 */}
         <div className="bg-white rounded-3xl border border-slate-200 p-8 sm:p-10 shadow-lg space-y-6">
           <div className="flex items-center gap-2.5 border-b border-slate-100 pb-4">
             <div className="p-2.5 bg-blue-50 text-blue-600 rounded-2xl">
@@ -304,12 +318,12 @@ const SubmitPaperPage = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
             <div className="space-y-4 text-slate-600 text-sm leading-relaxed">
               <p>
-                The Ethiopian Mathematical Professionals Association is actively preparing for its next flagship gathering:
+                The Ethiopian Mathematics Professionals Association is actively preparing for its next flagship gathering:
               </p>
 
               <div className="p-5 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
                 <h3 className="text-base font-bold text-slate-900">
-                  {nextUpcomingConference?.title || '35th Annual EMPA National Conference'}
+                  {nextUpcomingConference?.title || 'Annual EMPA National Conference'}
                 </h3>
                 <div className="space-y-1.5 text-xs text-slate-600 pt-1">
                   <p className="flex items-center gap-2">
@@ -358,18 +372,12 @@ const SubmitPaperPage = () => {
             </div>
           </div>
         </div>
-
       </div>
     );
   }
 
-  // =========================================================================
-  // 🌟 CASE 2: SUBMISSIONS ARE OPEN 🌟
-  // =========================================================================
   return (
     <div className="font-sans space-y-8 max-w-4xl mx-auto py-6">
-      
-      {/* Header Banner */}
       <div className="bg-gradient-to-r from-blue-900 via-indigo-900 to-slate-900 p-8 rounded-3xl text-white shadow-xl text-center">
         <span className="text-xs uppercase font-extrabold tracking-widest text-blue-300">EMPA Conferences</span>
         <h1 className="text-3xl sm:text-4xl font-black mt-2">Submit Research Manuscript</h1>
@@ -378,7 +386,6 @@ const SubmitPaperPage = () => {
         </p>
       </div>
 
-      {/* Fast-Track Author Authentication (Only if not logged in) */}
       {!isLoggedIn && (
         <div className="bg-white rounded-3xl border border-slate-200 shadow-xl overflow-hidden">
           <div className="bg-slate-50 border-b border-slate-200 p-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
@@ -422,7 +429,7 @@ const SubmitPaperPage = () => {
             )}
 
             {authTab === 'register' ? (
-              <form onSubmit={handleFastTrackRegister} className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <form onSubmit={handleFastTrackRegister} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-bold uppercase text-slate-500 mb-1">Full Name *</label>
                   <div className="relative">
@@ -468,7 +475,23 @@ const SubmitPaperPage = () => {
                   </div>
                 </div>
 
-                <div className="sm:col-span-3 pt-2">
+                {/* 🌟 Confirm Password Field inside sm:grid-cols-2 layout */}
+                <div>
+                  <label className="block text-xs font-bold uppercase text-slate-500 mb-1">Confirm Password *</label>
+                  <div className="relative">
+                    <Lock className="absolute left-3 top-2.5 text-slate-400" size={16} />
+                    <input 
+                      type="password" 
+                      required 
+                      placeholder="Re-type password" 
+                      value={authConfirmPassword} 
+                      onChange={e => setAuthConfirmPassword(e.target.value)} 
+                      className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500 outline-none" 
+                    />
+                  </div>
+                </div>
+
+                <div className="sm:col-span-2 pt-2">
                   <button
                     type="submit"
                     disabled={authLoading}
@@ -517,7 +540,6 @@ const SubmitPaperPage = () => {
         </div>
       )}
 
-      {/* Main Manuscript Submission Form */}
       <div className={`bg-white rounded-3xl border border-slate-200 shadow-sm p-8 transition-opacity duration-300 ${!isLoggedIn ? 'opacity-50 pointer-events-none' : 'opacity-100'}`}>
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -548,7 +570,7 @@ const SubmitPaperPage = () => {
           <div>
             <label className="block text-xs font-black uppercase text-slate-400 mb-2">Paper Title (LaTeX Supported) *</label>
             <LatexEditor value={title} onChange={setTitle} placeholder="e.g., On the Stability of $\Delta u + \lambda u = 0$" required />
-            {title.trim() && (
+            {title && title.trim() && (
               <div className="mt-2 p-3 bg-slate-50 border rounded-xl">
                 <span className="text-[10px] font-black uppercase text-slate-400 block mb-1">Preview:</span>
                 <div className="text-sm font-bold text-blue-950"><LatexRenderer content={title} /></div>
@@ -571,7 +593,7 @@ const SubmitPaperPage = () => {
           <div>
             <label className="block text-xs font-black uppercase text-slate-400 mb-2">Abstract (250–350 Words) *</label>
             <LatexEditor value={abstract} onChange={setAbstract} placeholder="Provide a summary of the methodology, results, and conclusions..." required />
-            {abstract.trim() && (
+            {abstract && abstract.trim() && (
               <div className="mt-2 p-3 bg-slate-50 border rounded-xl">
                 <span className="text-[10px] font-black uppercase text-slate-400 block mb-1">Preview:</span>
                 <div className="text-xs text-slate-700 leading-relaxed font-serif"><LatexRenderer content={abstract} /></div>
@@ -612,9 +634,8 @@ const SubmitPaperPage = () => {
           </div>
         </form>
       </div>
-
     </div>
   );
 };
 
-export default SubmitPaperPage;
+export default SubmitPaperPage; 

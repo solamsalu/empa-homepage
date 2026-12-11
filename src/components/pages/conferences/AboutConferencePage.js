@@ -1,5 +1,5 @@
 // src/components/pages/conferences/AboutConferencePage.js
-import React, { useState, useEffect, useContext } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import axios from 'axios';
 import {
@@ -14,19 +14,23 @@ import {
     Info
 } from 'lucide-react';
 import { API_BASE_URL } from '../../../utils/constants';
-import { AuthContext } from '../../../context/AuthContext'; // 🌟 1. Consume AuthContext
-// import KeynoteSpeakersSection from './KeynoteSpeakersSection';
+
+const safeParseDate = (dateInput) => {
+    if (!dateInput) return null;
+    if (dateInput instanceof Date) return dateInput;
+    const normalized = typeof dateInput === 'string' ? dateInput.trim().replace(' ', 'T') : dateInput;
+    const d = new Date(normalized);
+    return isNaN(d.getTime()) ? null : d;
+};
 
 const AboutConferencePage = () => {
-    // 🌟 2. Retrieve isSubmissionOpen from AuthContext
-    const { isSubmissionOpen } = useContext(AuthContext);
-
     const [activeConference, setActiveConference] = useState(null);
     const [isLoading, setIsLoading] = useState(true);
 
     const formatDateTime = (dateInput) => {
-        if (!dateInput) return '';
-        return new Date(dateInput).toLocaleString('en-US', {
+        const d = safeParseDate(dateInput);
+        if (!d) return '';
+        return d.toLocaleString('en-US', {
             month: 'short',
             day: 'numeric',
             year: 'numeric',
@@ -42,14 +46,16 @@ const AboutConferencePage = () => {
             try {
                 const res = await axios.get(`${API_BASE_URL}/submissions/active`);
                 const rawList = res.data.data || [];
-
                 const nowMs = Date.now();
 
                 const trulyActive = rawList.filter(conf => {
                     if (!conf.submission_end_date) return false;
-                    const startMs = conf.submission_start_date ? new Date(conf.submission_start_date).getTime() : 0;
-                    const endMs = new Date(conf.submission_end_date).getTime();
+                    const startDate = safeParseDate(conf.submission_start_date);
+                    const endDate = safeParseDate(conf.submission_end_date);
+                    if (!endDate) return false;
 
+                    const startMs = startDate ? startDate.getTime() : 0;
+                    const endMs = endDate.getTime();
                     return (nowMs >= startMs - 120000) && (nowMs <= endMs);
                 });
 
@@ -67,7 +73,6 @@ const AboutConferencePage = () => {
         checkActiveSubmission();
     }, []);
 
-    // 🌟 TRIPLE-CHECK: Closed if AuthContext says false OR no active conference within date window
     const isClosed = activeConference === null;
 
     return (
@@ -81,18 +86,17 @@ const AboutConferencePage = () => {
                     About Our Annual Conference
                 </h2>
                 <p className="text-base sm:text-lg text-gray-600 leading-relaxed">
-                    The Ethiopian Mathematical Professionals Association (EMPA) annually hosts a premier gathering for the mathematical community to foster innovation, research collaboration, and scientific advancement.
+                    The Ethiopian Mathematics Professionals Association (EMPA) annually hosts a premier gathering for the mathematical community to foster innovation, research collaboration, and scientific advancement.
                 </p>
             </div>
 
-            {/* 🌟 SUBMISSION STATUS DISPLAY 🌟 */}
+            {/* Submission Status Display */}
             <section className="rounded-3xl overflow-hidden border transition-all">
                 {isLoading ? (
                     <div className="p-8 text-center text-xs font-bold uppercase tracking-widest text-slate-400 animate-pulse bg-slate-50">
                         Checking Call for Papers Status...
                     </div>
                 ) : !isClosed ? (
-                    /* --- SUBMISSIONS ARE OPEN --- */
                     <div className="bg-gradient-to-r from-emerald-50 via-teal-50 to-emerald-50 border border-emerald-200 p-8 text-center rounded-3xl space-y-4">
                         <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-black uppercase tracking-wider">
                             <CheckCircle2 size={15} /> Call for Papers Open
@@ -124,7 +128,6 @@ const AboutConferencePage = () => {
                         </div>
                     </div>
                 ) : (
-                    /* --- SUBMISSIONS ARE CLOSED (EXACT WORDING REQUESTED) --- */
                     <div className="bg-slate-50 border border-slate-200 p-8 text-center rounded-3xl space-y-3">
                         <div className="w-12 h-12 bg-slate-200/60 rounded-2xl flex items-center justify-center mx-auto text-slate-500">
                             <Info size={24} />
@@ -160,9 +163,6 @@ const AboutConferencePage = () => {
                     We are dedicated to highlighting significant contributions in both pure and applied mathematics, addressing contemporary challenges, and exploring emerging trends that shape the future of the discipline.
                 </p>
             </section>
-
-            {/* Keynote & Plenary Speakers Section */}
-            {/* <KeynoteSpeakersSection /> */}
 
             {/* Key Themes & Topics */}
             <section className="p-8 bg-emerald-50/60 rounded-3xl border border-emerald-200 space-y-4">
@@ -208,16 +208,6 @@ const AboutConferencePage = () => {
                     <li>Mathematics educators at primary, secondary, and tertiary levels</li>
                     <li>Industry professionals applying mathematical algorithms in data, finance, and engineering</li>
                 </ul>
-            </section>
-
-            {/* History & Impact */}
-            <section className="p-8 bg-purple-50/60 rounded-3xl border border-purple-200 space-y-4">
-                <h3 className="text-2xl font-bold text-purple-900 flex items-center gap-2.5">
-                    <Calendar className="w-6 h-6 text-purple-600" /> History & Scientific Impact
-                </h3>
-                <p className="text-gray-700 text-sm leading-relaxed">
-                    Our conferences have consistently served as vital incubators for intellectual exchange, significantly contributing to the dynamism of mathematical sciences in Ethiopia. These events have sparked lasting international research collaborations and led to publications in high-impact scholarly journals.
-                </p>
             </section>
 
             {/* Contact & Inquiry Card */}

@@ -1,21 +1,24 @@
 // src/components/pages/conferences/ConferenceDetailsPage.js
 import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import DOMPurify from 'dompurify/dist/purify.min.js';
 import { 
   Calendar, 
   MapPin, 
-  Clock, 
-  ArrowRight, 
-  ExternalLink, 
-  FileText, 
-  Award, 
-  Layers 
+  ExternalLink 
 } from 'lucide-react';
 import { API_BASE_URL, STATIC_ASSETS_BASE_URL } from '../../../utils/constants';
 import PrimaryButton from '../../common/PrimaryButton';
 import ConferencePageHeader from './common/ConferencePageHeader';
-import ConferenceScheduleView from './ConferenceScheduleView';
+
+const safeParseDate = (dateInput) => {
+    if (!dateInput) return null;
+    if (dateInput instanceof Date) return dateInput;
+    const normalized = typeof dateInput === 'string' ? dateInput.trim().replace(' ', 'T') : dateInput;
+    const d = new Date(normalized);
+    return isNaN(d.getTime()) ? null : d;
+};
 
 const ConferenceDetailsPage = () => {
     const { conferenceId } = useParams();
@@ -50,9 +53,10 @@ const ConferenceDetailsPage = () => {
         fetchConferenceDetails();
     }, [conferenceId]);
 
-    const formatDateTime = (isoDateString) => {
-        if (!isoDateString) return 'Date to be confirmed';
-        return new Date(isoDateString).toLocaleDateString('en-US', {
+    const formatDateTime = (rawDate) => {
+        const d = safeParseDate(rawDate);
+        if (!d) return 'Date to be confirmed';
+        return d.toLocaleDateString('en-US', {
             weekday: 'long',
             year: 'numeric',
             month: 'long',
@@ -91,13 +95,14 @@ const ConferenceDetailsPage = () => {
         ? `${STATIC_ASSETS_BASE_URL}${conference.images[0].image_url}` 
         : null;
 
+    const eventDate = safeParseDate(conference.date || conference.start_date);
+    const eventYear = eventDate ? eventDate.getFullYear() : new Date().getFullYear();
+
     return (
         <div className="bg-slate-50 min-h-screen pb-20 font-sans">
-            
-            {/* 🌟 UNIFIED BACK BUTTON & BREADCRUMB HEADER 🌟 */}
             <ConferencePageHeader 
                 title={conference.title}
-                subtitle={`${conference.location || 'Addis Ababa'} • ${new Date(conference.date || conference.start_date).getFullYear()}`}
+                subtitle={`${conference.location || 'Addis Ababa'} • ${eventYear}`}
                 backUrl="/conferences"
                 breadcrumbs={[{ label: conference.title }]}
                 actions={
@@ -116,11 +121,7 @@ const ConferenceDetailsPage = () => {
             />
 
             <div className="max-w-5xl mx-auto px-4 sm:px-6 space-y-10">
-                
-                {/* Event Main Banner Card */}
                 <div className="bg-white rounded-3xl p-6 sm:p-10 border border-slate-200 shadow-sm space-y-6">
-                    
-                    {/* Cover Photo */}
                     {bannerImage && (
                         <div className="rounded-2xl overflow-hidden aspect-video max-h-96 w-full shadow-inner bg-slate-100">
                             <img 
@@ -131,7 +132,6 @@ const ConferenceDetailsPage = () => {
                         </div>
                     )}
 
-                    {/* Metadata Chips */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs">
                         <div className="flex items-center gap-2.5">
                             <Calendar size={18} className="text-blue-600 shrink-0" />
@@ -150,38 +150,22 @@ const ConferenceDetailsPage = () => {
                         </div>
                     </div>
 
-                    {/* Description HTML Body */}
                     <div className="space-y-3">
                         <h3 className="text-sm font-black uppercase tracking-wider text-slate-400">
                             About this Gathering
                         </h3>
+                        {/* XSS SANITIZED HTML */}
                         <div 
                             className="prose prose-sm max-w-none text-slate-700 leading-relaxed space-y-2"
-                            dangerouslySetInnerHTML={{ __html: conference.description || '<p>No description provided.</p>' }} 
+                            dangerouslySetInnerHTML={{ 
+                                __html: DOMPurify.sanitize(conference.description || '<p>No description provided.</p>') 
+                            }} 
                         />
                     </div>
                 </div>
-
-                {/* 🌟 EMBEDDED PROGRAM / SCHEDULE VIEW 🌟 */}
-                {/* <div className="bg-white rounded-3xl p-6 sm:p-10 border border-slate-200 shadow-sm space-y-6">
-                    <div className="border-b border-slate-100 pb-4">
-                        <span className="text-[10px] font-black uppercase tracking-widest text-blue-600 block">
-                            Scientific Timetable
-                        </span>
-                        <h2 className="text-xl sm:text-2xl font-black text-slate-900 mt-0.5">
-                            Presentations & Lecture Schedule
-                        </h2>
-                    </div>
-
-                    <ConferenceScheduleView 
-                        conferenceId={conference.conference_id || conference.id} 
-                    />
-                </div> */}
-
             </div>
         </div>
     );
 };
 
 export default ConferenceDetailsPage;
-

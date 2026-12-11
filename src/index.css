@@ -38,3 +38,18 @@
     transform: translateY(-5px) scale(1.02);
     transition: all 0.3s ease-in-out;
 }
+
+/* Certificate Typography Hierarchy */
+#empa-certificate-print-area {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+#empa-certificate-print-area .cert-amharic {
+  font-family: 'Noto Sans Ethiopic', 'Nyala', sans-serif;
+}
+#empa-certificate-print-area .cert-serif {
+  font-family: 'EB Garamond', 'Georgia', 'Times New Roman', serif;
+}
+#empa-certificate-print-area .cert-mono {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}

@@ -1,3 +1,4 @@
+// src/components/pages/conferences/ExternalAuthorFlow.js
 import React, { useState, useContext } from 'react';
 import { Link } from 'react-router-dom';
 import axios from 'axios';
@@ -14,32 +15,37 @@ const ExternalAuthorFlow = () => {
     const [fullName, setFullName] = useState('');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
+    const [confirmPassword, setConfirmPassword] = useState(''); // 🌟 Added confirmation state
     const [error, setError] = useState('');
     const [isLoading, setIsLoading] = useState(false);
 
     const handleRegisterAndLogin = async (e) => {
         e.preventDefault();
         setError('');
+
+        // 🌟 Password match validation
+        if (password !== confirmPassword) {
+            setError('Passwords do not match. Please re-type your password.');
+            return;
+        }
+
+        if (password.length < 6) {
+            setError('Password must be at least 6 characters long.');
+            return;
+        }
+
         setIsLoading(true);
         try {
-            // ---> HIT THE NEW UNIFIED ENDPOINT <---
-            // This endpoint creates the user directly in the `members` table 
-            // with the role 'author' and returns a login token.
-            const response = await axios.post(`${API_BASE_URL}/auth/register-external-author`, {
-                full_name: fullName,
-                email,
+            const response = await axios.post(`${API_BASE_URL}/members/register-external-author`, {
+                full_name: fullName.trim(),
+                email: email.trim().toLowerCase(),
                 password,
             });
 
             const { authToken, data } = response.data;
-
-            // Use the global handleLogin from AuthContext to set the session.
-            handleLogin(authToken, data.role, data.full_name);
-            
-            // Note: Once handleLogin fires, the AuthContext updates, and 
-            // the parent component will automatically re-render to show the submission form!
+            handleLogin(authToken, data.role || 'author', data.full_name, data.email);
         } catch (err) {
-            setError(err.response?.data?.message || 'Registration failed. Please try again.');
+            setError(err.response?.data?.message || 'Registration failed. Please verify your details.');
         } finally {
             setIsLoading(false);
         }
@@ -66,7 +72,7 @@ const ExternalAuthorFlow = () => {
                 <User className="mx-auto h-12 w-12 text-emerald-600" />
                 <h3 className="text-2xl font-bold text-emerald-900 mt-4">Not an EMPA Member?</h3>
                 <p className="mt-2 text-slate-600 text-sm">
-                    Create a free author account to submit to EMPA conferences and journals. No membership fees required.
+                    Create a free author account to submit to EMPA conferences and proceedings. No membership fees required.
                 </p>
 
                 {!isRegistering ? (
@@ -84,13 +90,13 @@ const ExternalAuthorFlow = () => {
                         animate={{ opacity: 1, y: 0 }}
                     >
                         {error && (
-                            <div className="text-rose-600 text-sm text-center bg-rose-50 p-3 rounded-xl border border-rose-200 font-medium">
+                            <div className="text-rose-600 text-xs text-center bg-rose-50 p-3 rounded-xl border border-rose-200 font-bold">
                                 {error}
                             </div>
                         )}
                         <div>
                             <label className="text-xs font-bold uppercase text-slate-500 mb-1 block">
-                                Full Name
+                                Full Name *
                             </label>
                             <input 
                                 type="text" 
@@ -98,25 +104,25 @@ const ExternalAuthorFlow = () => {
                                 value={fullName} 
                                 onChange={e => setFullName(e.target.value)} 
                                 required 
-                                className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 transition text-sm font-medium" 
+                                className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 transition text-xs font-medium" 
                             />
                         </div>
                         <div>
                             <label className="text-xs font-bold uppercase text-slate-500 mb-1 block">
-                                Email Address
+                                Email Address *
                             </label>
                             <input 
                                 type="email" 
-                                placeholder="abebe@university.edu" 
+                                placeholder="author@university.edu" 
                                 value={email} 
                                 onChange={e => setEmail(e.target.value)} 
                                 required 
-                                className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 transition text-sm font-medium" 
+                                className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 transition text-xs font-medium" 
                             />
                         </div>
                         <div>
                             <label className="text-xs font-bold uppercase text-slate-500 mb-1 block">
-                                Password
+                                Password *
                             </label>
                             <input 
                                 type="password" 
@@ -124,9 +130,25 @@ const ExternalAuthorFlow = () => {
                                 value={password} 
                                 onChange={e => setPassword(e.target.value)} 
                                 required 
-                                className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 transition text-sm font-medium" 
+                                className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 transition text-xs font-medium" 
                             />
                         </div>
+                        
+                        {/* 🌟 Retype Password Field */}
+                        <div>
+                            <label className="text-xs font-bold uppercase text-slate-500 mb-1 block">
+                                Confirm Password *
+                            </label>
+                            <input 
+                                type="password" 
+                                placeholder="Re-type password" 
+                                value={confirmPassword} 
+                                onChange={e => setConfirmPassword(e.target.value)} 
+                                required 
+                                className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 transition text-xs font-medium" 
+                            />
+                        </div>
+
                         <PrimaryButton 
                             type="submit" 
                             disabled={isLoading} 

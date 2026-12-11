@@ -21,9 +21,9 @@ import LatexRenderer from '../../common/LatexRenderer';
 import ConferenceWorkflowStepper from './common/ConferenceWorkflowStepper';
 import PresentationCertificateModal from './common/PresentationCertificateModal';
 import CitationModal from './common/CitationModal';
-import ConferencePageHeader from './common/ConferencePageHeader'; // 🌟 Navigation header
+import ConferencePageHeader from './common/ConferencePageHeader';
 
-const cleanHtml = (text) => text ? text.replace(/<[^>]*>?/gm, '').trim() : '';
+const cleanHtml = (text) => (text ? text.replace(/<[^>]*>?/gm, '').trim() : '');
 
 const STATUS_CONFIG = {
   submitted: { label: 'Submitted', badge: 'bg-blue-50 text-blue-700 border-blue-200' },
@@ -42,11 +42,9 @@ const ConferenceAuthorDashboard = () => {
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('all');
   
-  // Pagination State
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 5;
 
-  // Modal States
   const [uploadingPaperId, setUploadingPaperId] = useState(null);
   const [cameraReadyFile, setCameraReadyFile] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -90,17 +88,17 @@ const ConferenceAuthorDashboard = () => {
       setCameraReadyFile(null);
       fetchMyPapers();
     } catch (err) {
-      toast.error('Upload failed. Please ensure file is a valid PDF under 15MB.');
+      toast.error(err.response?.data?.message || 'Upload failed. Ensure file is a valid PDF under 15MB.');
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  // Filter papers based on active tab
+  // Only accepted papers can deposit camera-ready editions
   const filteredPapers = papers.filter((p) => {
     const isAccepted = ['accepted_oral', 'accepted_poster'].includes(p.status);
     if (activeTab === 'action_needed') {
-      return (isAccepted || p.status === 'revisions_required') && !p.camera_ready_file_url;
+      return isAccepted && !p.camera_ready_file_url;
     }
     if (activeTab === 'accepted') {
       return isAccepted;
@@ -108,14 +106,11 @@ const ConferenceAuthorDashboard = () => {
     return true;
   });
 
-  // Pagination slicing
   const totalPages = Math.ceil(filteredPapers.length / itemsPerPage) || 1;
   const paginatedPapers = filteredPapers.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
   return (
     <div className="min-h-screen bg-slate-50 pb-20 font-sans">
-      
-      {/* 🌟 1. BREADCRUMBS & BACK BUTTON HEADER 🌟 */}
       <ConferencePageHeader
         title="Conference Author Hub"
         subtitle="Track peer review progress, view reviewer scores, and deposit camera-ready editions."
@@ -132,8 +127,6 @@ const ConferenceAuthorDashboard = () => {
       />
 
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-
-        {/* Tab Navigation Filters */}
         <div className="flex border-b border-slate-200 gap-6">
           <button
             onClick={() => { setActiveTab('all'); setCurrentPage(1); }}
@@ -157,7 +150,7 @@ const ConferenceAuthorDashboard = () => {
             {
               papers.filter(
                 (p) =>
-                  ['accepted_oral', 'accepted_poster', 'revisions_required'].includes(p.status) &&
+                  ['accepted_oral', 'accepted_poster'].includes(p.status) &&
                   !p.camera_ready_file_url
               ).length
             }
@@ -177,7 +170,6 @@ const ConferenceAuthorDashboard = () => {
           </button>
         </div>
 
-        {/* Papers List */}
         {loading ? (
           <div className="py-24 text-center text-slate-500 font-bold animate-pulse text-sm">
             Retrieving submissions...
@@ -198,8 +190,6 @@ const ConferenceAuthorDashboard = () => {
 
               return (
                 <div key={paper.id} className="bg-white rounded-3xl border border-slate-200 p-6 md:p-8 shadow-sm hover:border-slate-300 transition">
-                  
-                  {/* Paper Header */}
                   <div className="flex flex-col md:flex-row md:items-center justify-between border-b pb-4 mb-4 gap-2">
                     <div>
                       <span className="text-[10px] font-black uppercase text-indigo-600 block tracking-wider">
@@ -217,10 +207,8 @@ const ConferenceAuthorDashboard = () => {
                     </span>
                   </div>
 
-                  {/* Workflow Stepper */}
                   <ConferenceWorkflowStepper status={paper.status} hasCameraReady={Boolean(paper.camera_ready_file_url)} />
                   
-                  {/* Accepted Paper Actions & Certificate Banner */}
                   {isAccepted && (
                     <div className="my-6 p-5 rounded-2xl bg-emerald-50/80 border border-emerald-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                       <div>
@@ -235,7 +223,6 @@ const ConferenceAuthorDashboard = () => {
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2">
-                        {/* Cite / BibTeX Button */}
                         <button
                           onClick={() => setCitingPaper(paper)}
                           className="flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-slate-50 text-slate-700 font-bold rounded-xl text-xs border border-slate-200 transition shadow-sm"
@@ -244,7 +231,6 @@ const ConferenceAuthorDashboard = () => {
                           <Quote size={13} className="text-blue-600" /> Cite
                         </button>
 
-                        {/* Certificate Button */}
                         {paper.certificate_approved ? (
                           <button
                             onClick={() => setCertPaper(paper)}
@@ -258,7 +244,6 @@ const ConferenceAuthorDashboard = () => {
                           </span>
                         )}
 
-                        {/* Camera-Ready Upload CTA */}
                         {!paper.camera_ready_file_url ? (
                           <button 
                             onClick={() => setUploadingPaperId(paper.id)} 
@@ -275,7 +260,6 @@ const ConferenceAuthorDashboard = () => {
                     </div>
                   )}
 
-                  {/* Version Comparison */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 p-4 rounded-2xl border border-slate-200">
                     <div className="p-3 bg-white rounded-xl border border-slate-200 flex justify-between items-center">
                       <div>
@@ -299,7 +283,18 @@ const ConferenceAuthorDashboard = () => {
                     </div>
                   </div>
 
-                  {/* Reviewer Feedback Section */}
+                  {/* 🌟 ITEM #5: OFFICIAL CHAIR DECISION & EDITORIAL REMARKS 🌟 */}
+                  {paper.chair_decision_notes && (
+                    <div className="mt-6 p-5 rounded-2xl bg-blue-50/80 border border-blue-200 space-y-2">
+                      <h4 className="text-xs font-black uppercase text-blue-950 flex items-center gap-1.5">
+                        <MessageSquare size={14} className="text-blue-600" /> Official Chair Decision &amp; Remarks
+                      </h4>
+                      <div className="text-xs text-blue-900 leading-relaxed font-serif bg-white p-3.5 rounded-xl border border-blue-100">
+                        <LatexRenderer content={cleanHtml(paper.chair_decision_notes)} />
+                      </div>
+                    </div>
+                  )}
+
                   {paper.reviews?.length > 0 && (
                     <div className="mt-6 border-t pt-6 space-y-3">
                       <h4 className="text-xs font-black uppercase text-slate-400 flex items-center gap-2">
@@ -320,14 +315,12 @@ const ConferenceAuthorDashboard = () => {
                       </div>
                     </div>
                   )}
-
                 </div>
               );
             })}
           </div>
         )}
 
-        {/* 🌟 2. DASHBOARD PAGINATION CONTROLS 🌟 */}
         {totalPages > 1 && (
           <div className="flex justify-between items-center pt-4 border-t border-slate-200">
             <span className="text-xs text-slate-500 font-bold">
@@ -369,10 +362,8 @@ const ConferenceAuthorDashboard = () => {
             </div>
           </div>
         )}
-
       </div>
 
-      {/* Camera-Ready Modal */}
       {uploadingPaperId && (
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-lg w-full p-8 shadow-2xl">
@@ -395,16 +386,14 @@ const ConferenceAuthorDashboard = () => {
         </div>
       )}
 
-      {/* Certificate Modal */}
       {certPaper && (
         <PresentationCertificateModal 
           paper={certPaper} 
-          conferenceTitle={certPaper.conference_title} 
+          conference={certPaper} 
           onClose={() => setCertPaper(null)} 
         />
       )}
 
-      {/* Citation Modal */}
       {citingPaper && (
         <CitationModal
           paper={citingPaper}
@@ -412,7 +401,6 @@ const ConferenceAuthorDashboard = () => {
           onClose={() => setCitingPaper(null)}
         />
       )}
-
     </div>
   );
 };
