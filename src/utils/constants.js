@@ -65,30 +65,3 @@ export const resolveAssetUrl = (path) => {
     return `${STATIC_ASSETS_BASE_URL}${cleanPath}`;
 };
 
-// export const API_BASE_URL = process.env.REACT_APP_API_BASE_URL || 'http://localhost:5000/api/v1';
-
-// export const STATIC_ASSETS_BASE_URL = process.env.REACT_APP_STATIC_ASSETS_BASE_URL || 'http://localhost:5000';
-
-// export const safeJwtDecode = (token) => {
-//     try {
-//         const base64Url = token.split('.')[1];
-//         const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
-//         const jsonPayload = decodeURIComponent(atob(base64).split('').map(function(c) {
-//             return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
-//         }).join(''));
-//         return JSON.parse(jsonPayload);
-//     } catch (e) {
-//         console.error("Failed to decode JWT:", e);
-//         return {};
-//     }
-// };
-
-// export const truncateHTML = (htmlString, limit) => {
-//     const tempDiv = document.createElement("div");
-//     tempDiv.innerHTML = htmlString;
-//     let textContent = tempDiv.textContent || tempDiv.innerText;
-//     if (textContent.length > limit) {
-//         textContent = textContent.substring(0, limit) + "...";
-//     }
-//     return textContent;
-// };
