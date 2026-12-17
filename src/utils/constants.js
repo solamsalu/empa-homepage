@@ -35,18 +35,21 @@ export const safeJwtDecode = (token) => {
 };
 
 /**
- * HTML TRUNCATOR
- * Optimized for Rich Text (ReactQuill abstracts).
- * Uses a safer approach to strip tags and handles environment checks.
+ * 🌟 BULLETPROOF HTML & ENTITY TRUNCATOR
+ * Safely strips both raw tags (<p>) and escaped entities (&lt;p&gt;, &lt;strong&gt;)
  */
 export const truncateHTML = (htmlString, limit = 150) => {
     if (!htmlString) return "";
 
-    // 1. Remove HTML tags using Regex (Faster than creating a DOM element for short strings)
-    let textContent = htmlString.replace(/<[^>]*>?/gm, ' ');
-
-    // 2. Clean up multiple spaces and entities
-    textContent = textContent.replace(/&nbsp;/g, ' ').replace(/\s\s+/g, ' ').trim();
+    let textContent = String(htmlString)
+        .replace(/&lt;[^&]*&gt;/gi, ' ')     // Strip escaped HTML entities like &lt;p&gt;, &lt;strong&gt;
+        .replace(/<[^>]*>?/gm, ' ')          // Strip real HTML tags
+        .replace(/&nbsp;/gi, ' ')           // Replace &nbsp; with spaces
+        .replace(/&amp;/gi, '&')
+        .replace(/&quot;/gi, '"')
+        .replace(/&#39;/gi, "'")
+        .replace(/\s+/g, ' ')                // Collapse whitespace
+        .trim();
 
     if (textContent.length <= limit) return textContent;
     
@@ -55,13 +58,11 @@ export const truncateHTML = (htmlString, limit = 150) => {
 
 /**
  * HELPER: Asset URL Resolver
- * Use this in your components to prevent broken images/PDFs
+ * Handles full URLs, relative paths, and backend upload paths safely
  */
 export const resolveAssetUrl = (path) => {
     if (!path) return "";
-    if (path.startsWith('http')) return path;
-    // Ensures there is exactly one slash between the base and the path
+    if (path.startsWith('http://') || path.startsWith('https://')) return path;
     const cleanPath = path.startsWith('/') ? path : `/${path}`;
     return `${STATIC_ASSETS_BASE_URL}${cleanPath}`;
 };
-

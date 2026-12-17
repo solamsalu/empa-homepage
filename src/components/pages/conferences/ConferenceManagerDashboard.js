@@ -385,6 +385,65 @@ const ConferenceManagerDashboard = () => {
     <div className="min-h-screen bg-slate-50 pb-20 font-sans">
       <ConferencePageHeader
         title="Chair Command Hub"
+        subtitle={`Managing scientific submissions and schedule for active conference`}
+        backUrl="/conferences"
+        breadcrumbs={[{ label: 'Chair Hub' }]}
+        actions={
+          <div className="flex flex-wrap items-center gap-2.5">
+            {/* 🌟 Truncated & Widened Conference Selector Dropdown */}
+            <select
+              value={selectedConfId}
+              onChange={(e) => setSelectedConfId(e.target.value)}
+              className="bg-white border border-slate-300 text-slate-800 p-2.5 rounded-xl text-xs font-bold outline-none shadow-sm max-w-[280px] sm:max-w-xs truncate"
+            >
+              {conferences.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.title}
+                </option>
+              ))}
+            </select>
+
+            {/* New Conference Button */}
+            <button
+              onClick={() => setShowCreateModal(true)}
+              className="bg-emerald-600 hover:bg-emerald-700 px-4 py-2.5 rounded-xl text-xs font-bold text-white flex items-center gap-1.5 transition shadow shrink-0"
+            >
+              <PlusCircle size={15} /> New Conference
+            </button>
+
+            {/* Keynote / Participant Button */}
+            <button
+              onClick={() => {
+                setSpecialForm({
+                  title: '',
+                  speakerName: '',
+                  speakerEmail: '',
+                  speakerAffiliation: '',
+                  description: '',
+                  sessionType: 'keynote',
+                  sessionTime: '',
+                  room: 'Main Auditorium',
+                  durationMinutes: 45
+                });
+                setShowSpecialModal(true);
+              }}
+              className="bg-indigo-600 hover:bg-indigo-700 px-4 py-2.5 rounded-xl text-xs font-bold text-white flex items-center gap-1.5 transition shadow shrink-0"
+            >
+              <Sparkles size={15} /> + Keynote / Participant
+            </button>
+
+            {/* V2 Alerts Button */}
+            <button
+              onClick={sendBatchReminders}
+              className="bg-amber-500 hover:bg-amber-600 px-4 py-2.5 rounded-xl text-xs font-bold text-slate-900 flex items-center gap-1.5 transition shadow shrink-0"
+            >
+              <Clock size={14} /> Send V2 Alerts
+            </button>
+          </div>
+        }
+      />
+      {/* <ConferencePageHeader
+        title="Chair Command Hub"
         subtitle={`Managing scientific submissions and schedule for: ${currentConferenceTitle}`}
         backUrl="/conferences"
         breadcrumbs={[{ label: 'Chair Hub' }]}
@@ -437,7 +496,7 @@ const ConferenceManagerDashboard = () => {
             </button>
           </div>
         }
-      />
+      /> */}
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-6">
         {/* Search Bar */}

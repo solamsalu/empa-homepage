@@ -267,25 +267,59 @@ const SubmitPaperPage = () => {
   const isSubmissionClosed = openConferences.length === 0;
 
   if (isSubmissionClosed) {
-    const nextDateObj = safeParseDate(nextUpcomingConference?.date || nextUpcomingConference?.start_date);
-    const formattedNextDate = nextDateObj
-      ? nextDateObj.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+    // 🌟 Dynamically extract submission start & end dates from the database record
+    const nextConf = nextUpcomingConference || {};
+    
+    const subStartObj = safeParseDate(nextConf.submission_start_date);
+    const subEndObj = safeParseDate(nextConf.submission_end_date);
+    const confDateObj = safeParseDate(nextConf.date || nextConf.start_date);
+
+    const formattedSubStart = subStartObj
+      ? subStartObj.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
+      : 'To be announced';
+
+    const formattedSubEnd = subEndObj
+      ? subEndObj.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
+      : 'TBA';
+
+    const formattedConfDate = confDateObj
+      ? confDateObj.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
       : 'Upcoming Academic Cycle';
 
     return (
       <div className="max-w-4xl mx-auto py-8 px-4 font-sans space-y-8 animate-in fade-in duration-300">
         <div className="bg-slate-900 rounded-3xl p-8 sm:p-12 text-white shadow-2xl text-center space-y-6">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs font-black uppercase tracking-wider">
-            <Clock size={14} className="animate-pulse" /> Call for Papers Concluded
+            <Clock size={14} className="animate-pulse" /> Call for Papers Opening Soon
           </div>
 
           <div className="max-w-2xl mx-auto space-y-3">
             <h1 className="text-3xl sm:text-5xl font-black tracking-tight leading-tight">
-              Submissions Are Currently Closed
+              Future Submission Window
             </h1>
             <p className="text-slate-300 text-sm sm:text-base leading-relaxed">
-              The submission period for the current conference cycle has officially closed. All received manuscripts have advanced to double-blind peer review.
+              The submission period for <strong>{nextConf.title || 'the upcoming conference'}</strong> is scheduled to open soon. Review the official timeline below.
             </p>
+          </div>
+
+          {/* 🌟 Dynamic Submission Window Dates from DB */}
+          <div className="max-w-md mx-auto bg-white/10 backdrop-blur-md border border-white/15 p-5 rounded-2xl grid grid-cols-2 gap-4 text-left text-xs">
+            <div>
+              <span className="text-[10px] font-black uppercase tracking-widest text-blue-300 block mb-1">
+                Submissions Open
+              </span>
+              <span className="font-bold text-white text-sm">
+                {formattedSubStart}
+              </span>
+            </div>
+            <div className="border-l border-white/15 pl-4">
+              <span className="text-[10px] font-black uppercase tracking-widest text-amber-300 block mb-1">
+                Submissions Close
+              </span>
+              <span className="font-bold text-white text-sm">
+                {formattedSubEnd}
+              </span>
+            </div>
           </div>
 
           {isLoggedIn && (
@@ -310,7 +344,7 @@ const SubmitPaperPage = () => {
                 Official EMPA Announcement
               </span>
               <h2 className="text-xl sm:text-2xl font-black text-slate-900">
-                Looking Ahead: The Next Annual Conference
+                {nextConf.title || 'Looking Ahead: The Next Annual Conference'}
               </h2>
             </div>
           </div>
@@ -318,27 +352,27 @@ const SubmitPaperPage = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
             <div className="space-y-4 text-slate-600 text-sm leading-relaxed">
               <p>
-                The Ethiopian Mathematics Professionals Association is actively preparing for its next flagship gathering:
+                The Ethiopian Mathematical Professionals Association is actively preparing for its next flagship gathering:
               </p>
 
               <div className="p-5 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
                 <h3 className="text-base font-bold text-slate-900">
-                  {nextUpcomingConference?.title || 'Annual EMPA National Conference'}
+                  {nextConf.title || 'Annual EMPA National Conference'}
                 </h3>
                 <div className="space-y-1.5 text-xs text-slate-600 pt-1">
                   <p className="flex items-center gap-2">
                     <Calendar size={14} className="text-blue-600" />
-                    <span>Target Date: <strong>{formattedNextDate}</strong></span>
+                    <span>Target Date: <strong>{formattedConfDate}</strong></span>
                   </p>
                   <p className="flex items-center gap-2">
                     <MapPin size={14} className="text-rose-500" />
-                    <span>Venue: <strong>{nextUpcomingConference?.location || 'Addis Ababa University, Ethiopia'}</strong></span>
+                    <span>Venue: <strong>{nextConf.location || nextConf.venue || 'Addis Ababa University, Ethiopia'}</strong></span>
                   </p>
                 </div>
               </div>
 
               <p className="text-xs text-slate-500">
-                The next Call for Papers window will be officially published here along with research tracks and formatting templates.
+                The secure manuscript upload form will automatically unlock on this page once the opening date is reached.
               </p>
             </div>
 
@@ -359,7 +393,7 @@ const SubmitPaperPage = () => {
                 className="w-full p-4 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200 transition flex items-center justify-between group"
               >
                 <div>
-                  <h4 className="text-xs font-bold text-slate-900">Review Author Submission Guidelines</h4>
+                  <h4 className="text-xs font-bold text-blue-900">Review Author Submission Guidelines</h4>
                   <p className="text-[11px] text-slate-500 mt-0.5">Prepare your manuscript formatting in advance</p>
                 </div>
                 <BookOpen size={16} className="text-slate-500 group-hover:translate-x-1 transition" />
@@ -367,7 +401,7 @@ const SubmitPaperPage = () => {
 
               <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-600">
                 <span className="font-bold block text-slate-800 mb-0.5">Inquiries regarding submissions:</span>
-                Contact the Secretariat at <a href="mailto:conference@eth-math.org" className="text-blue-600 font-semibold hover:underline">conference@eth-math.org</a>
+                Contact the Secretariat at <a href="mailto:olympiad.conference@eth-math.org" className="text-blue-600 font-semibold hover:underline">olympiad.conference@eth-math.org</a>
               </div>
             </div>
           </div>

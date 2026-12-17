@@ -45,7 +45,7 @@ const ConferencesPage = () => {
   const [isAddFormVisible, setAddFormVisible] = useState(false);
   const contentRef = useRef(null);
 
-  // 1. Check if an active conference ID exists to pre-select it when opening the Program Timetable
+  // 1. Initialize active conference ID with robust fallbacks
   useEffect(() => {
     const checkActiveConference = async () => {
       try {
@@ -55,17 +55,18 @@ const ConferencesPage = () => {
           return;
         }
       } catch (err) {
-        try {
-          const subRes = await axios.get(`${API_BASE_URL}/submissions/active`);
-          const activeList = subRes.data.data || [];
-          if (activeList.length > 0) {
-            const cid = activeList[0].conference_id || activeList[0].id;
-            setActiveConferenceId(cid);
-            return;
-          }
-        } catch (fallbackErr) {
-          // Ignore silently; ConferenceScheduleView will automatically show past archives
+        // Fall through to events endpoint
+      }
+
+      try {
+        const eventsRes = await axios.get(`${API_BASE_URL}/conference-papers/public/events`);
+        const eventsList = eventsRes.data?.data || [];
+        if (eventsList.length > 0) {
+          setActiveConferenceId(eventsList[0].id);
+          return;
         }
+      } catch (e) {
+        // Silent fallback
       }
 
       setActiveConferenceId(null);
@@ -74,7 +75,7 @@ const ConferencesPage = () => {
     checkActiveConference();
   }, []);
 
-  // Always include 'Conference Program' slide so visitors can reach active timetables or past proceedings
+  // Hero Carousel Slides
   const heroSlides = [
     {
       type: 'welcome',
@@ -117,20 +118,20 @@ const ConferencesPage = () => {
     contentRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
-  // 2. Always show 'Program Timetable' tab (shows active schedule or previous conference resource links)
+  // 2. Permanent 'Program Timetable' Tab Label
   const tabs = [
-  { id: 'conferences', label: 'Upcoming Events', icon: <Calendar size={18} /> },
-  {
-    id: 'schedule',
-    label: activeConferenceId ? 'Program Timetable' : 'Proceedings & Archive',
-    icon: <Clock size={18} />
-  },
-  { id: 'submitPaper', label: 'Call for Papers', icon: <FileText size={18} /> },
-  { id: 'guidelines', label: 'Author Guidelines', icon: <BookOpen size={18} /> },
-  { id: 'about', label: 'About', icon: <Info size={18} /> }
-];
+    { id: 'conferences', label: 'Upcoming Events', icon: <Calendar size={18} /> },
+    {
+      id: 'schedule',
+      label: 'Program Timetable',
+      icon: <Clock size={18} />
+    },
+    { id: 'submitPaper', label: 'Call for Papers', icon: <FileText size={18} /> },
+    { id: 'guidelines', label: 'Author Guidelines', icon: <BookOpen size={18} /> },
+    { id: 'about', label: 'About', icon: <Info size={18} /> }
+  ];
 
-  // 3. Always render ConferenceScheduleView when 'schedule' tab is selected
+  // 3. Render Content Switch
   const renderContent = () => {
     switch (activeTab) {
       case 'conferences':
@@ -268,7 +269,7 @@ const ConferencesPage = () => {
           </div>
         </div>
 
-        {/* Admin Event Creation Accordion (For Seminars, Workshops, Public Lectures) */}
+        {/* Admin Event Creation Accordion */}
         {isAdmin && (
           <div className="bg-white rounded-3xl shadow-sm border overflow-hidden">
             <button
