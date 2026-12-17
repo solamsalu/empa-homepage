@@ -74,16 +74,21 @@ const SubmitPaperPage = () => {
     }
   }, [isLoggedIn, userName]);
 
-  // 1. Fetch Active Conferences with Cross-Browser Date Validation
+  // 1. Fetch Active Conferences & Next Upcoming Submission Window
   useEffect(() => {
     const fetchConferencesData = async () => {
       setLoadingEvents(true);
       try {
-        const activeRes = await axios.get(`${API_BASE_URL}/submissions/active`);
-        const rawList = activeRes.data.data || [];
+        // Fetch all submission windows from the backend
+        const subRes = await axios.get(`${API_BASE_URL}/submissions`, {
+          headers: authToken ? { Authorization: `Bearer ${authToken}` } : {}
+        });
+        const allWindows = subRes.data.data || [];
         
         const nowMs = Date.now();
-        const trulyActive = rawList.filter(conf => {
+        
+        // A. Filter for currently active (open right now)
+        const trulyActive = allWindows.filter(conf => {
           if (!conf.submission_end_date) return false;
           const startDate = safeParseDate(conf.submission_start_date);
           const endDate = safeParseDate(conf.submission_end_date);
@@ -100,31 +105,35 @@ const SubmitPaperPage = () => {
           const firstConfId = trulyActive[0].conference_id || trulyActive[0].id;
           setSelectedConferenceId(firstConfId.toString());
         } else {
-          try {
-            const allConfRes = await axios.get(`${API_BASE_URL}/conferences`);
-            const allList = allConfRes.data.data || [];
-            const upcoming = allList
-              .filter(c => (c.event_type || 'annual_conference') === 'annual_conference')
-              .sort((a, b) => {
-                const da = safeParseDate(a.date || a.start_date);
-                const db = safeParseDate(b.date || b.start_date);
-                return (da ? da.getTime() : 0) - (db ? db.getTime() : 0);
-              });
-            if (upcoming.length > 0) {
-              setNextUpcomingConference(upcoming[0]);
-            }
-          } catch (e) {
-            // Fallback gracefully
+          // B. If none are open right now, find the next upcoming window in the future
+          const futureWindows = allWindows
+            .filter(conf => {
+              if (!conf.submission_start_date) return false;
+              const startDate = safeParseDate(conf.submission_start_date);
+              return startDate && startDate.getTime() > nowMs;
+            })
+            .sort((a, b) => {
+              const da = safeParseDate(a.submission_start_date);
+              const db = safeParseDate(b.submission_start_date);
+              return da.getTime() - db.getTime();
+            });
+
+          if (futureWindows.length > 0) {
+            setNextUpcomingConference(futureWindows[0]);
+          } else if (allWindows.length > 0) {
+            // Fallback to the most recent window if no future ones exist
+            setNextUpcomingConference(allWindows[0]);
           }
         }
       } catch (err) {
         setOpenConferences([]);
+        setNextUpcomingConference(null);
       } finally {
         setLoadingEvents(false);
       }
     };
     fetchConferencesData();
-  }, []);
+  }, [authToken]);
 
   // 2. Fetch Tracks if an active conference exists
   useEffect(() => {
@@ -264,48 +273,51 @@ const SubmitPaperPage = () => {
     );
   }
 
-  const isSubmissionClosed = openConferences.length === 0;
+  const nowMs = Date.now();
+  const nextConf = nextUpcomingConference || openConferences[0] || {};
+  const startMs = safeParseDate(nextConf.submission_start_date)?.getTime() || 0;
+  const endMs = safeParseDate(nextConf.submission_end_date)?.getTime() || 0;
 
-  if (isSubmissionClosed) {
-    // 🌟 Dynamically extract submission start & end dates from the database record
-    const nextConf = nextUpcomingConference || {};
-    
+  const isOpen = openConferences.length > 0;
+  const isComingSoon = !isOpen && startMs > 0 && nowMs < startMs;
+
+  // =========================================================================
+  // STATE 1 & 2: SUBMISSIONS ARE CLOSED (COMING SOON OR CONCLUDED)
+  // =========================================================================
+  if (!isOpen) {
     const subStartObj = safeParseDate(nextConf.submission_start_date);
     const subEndObj = safeParseDate(nextConf.submission_end_date);
     const confDateObj = safeParseDate(nextConf.date || nextConf.start_date);
 
-    const formattedSubStart = subStartObj
-      ? subStartObj.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
-      : 'To be announced';
-
-    const formattedSubEnd = subEndObj
-      ? subEndObj.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
-      : 'TBA';
-
-    const formattedConfDate = confDateObj
-      ? confDateObj.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
-      : 'Upcoming Academic Cycle';
+    const formattedSubStart = subStartObj ? subStartObj.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : 'To be announced';
+    const formattedSubEnd = subEndObj ? subEndObj.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : 'TBA';
+    const formattedConfDate = confDateObj ? confDateObj.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : 'Upcoming Academic Cycle';
 
     return (
       <div className="max-w-4xl mx-auto py-8 px-4 font-sans space-y-8 animate-in fade-in duration-300">
-        <div className="bg-slate-900 rounded-3xl p-8 sm:p-12 text-white shadow-2xl text-center space-y-6">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs font-black uppercase tracking-wider">
-            <Clock size={14} className="animate-pulse" /> Call for Papers Opening Soon
+        
+        {/* 🌟 Professional Academic Blue Gradient Banner 🌟 */}
+        <div className="bg-gradient-to-br from-blue-900 via-indigo-900 to-slate-900 rounded-3xl p-8 sm:p-12 text-white shadow-2xl text-center space-y-6">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-500/20 text-blue-200 border border-blue-400/30 text-xs font-black uppercase tracking-wider">
+            <Clock size={14} className="animate-pulse" /> {isComingSoon ? 'Call for Papers Opening Soon' : 'Call for Papers Concluded'}
           </div>
 
           <div className="max-w-2xl mx-auto space-y-3">
             <h1 className="text-3xl sm:text-5xl font-black tracking-tight leading-tight">
-              Future Submission Window
+              {isComingSoon ? 'Future Submission Window' : 'Submissions Are Currently Closed'}
             </h1>
-            <p className="text-slate-300 text-sm sm:text-base leading-relaxed">
-              The submission period for <strong>{nextConf.title || 'the upcoming conference'}</strong> is scheduled to open soon. Review the official timeline below.
+            <p className="text-blue-100 text-sm sm:text-base leading-relaxed">
+              {isComingSoon 
+                ? `The submission period for ${nextConf.title || 'the upcoming conference'} is scheduled to open soon. Review the official timeline below.`
+                : 'The submission period for the current conference cycle has officially closed. All received manuscripts have advanced to double-blind peer review.'
+              }
             </p>
           </div>
 
-          {/* 🌟 Dynamic Submission Window Dates from DB */}
+          {/* Dynamic Submission Window Dates Card */}
           <div className="max-w-md mx-auto bg-white/10 backdrop-blur-md border border-white/15 p-5 rounded-2xl grid grid-cols-2 gap-4 text-left text-xs">
             <div>
-              <span className="text-[10px] font-black uppercase tracking-widest text-blue-300 block mb-1">
+              <span className="text-[10px] font-black uppercase tracking-widest text-blue-200 block mb-1">
                 Submissions Open
               </span>
               <span className="font-bold text-white text-sm">
@@ -352,7 +364,7 @@ const SubmitPaperPage = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
             <div className="space-y-4 text-slate-600 text-sm leading-relaxed">
               <p>
-                The Ethiopian Mathematical Professionals Association is actively preparing for its next flagship gathering:
+                The Ethiopian Mathematics Professionals Association is actively preparing for its next flagship gathering:
               </p>
 
               <div className="p-5 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
@@ -410,6 +422,9 @@ const SubmitPaperPage = () => {
     );
   }
 
+  // =========================================================================
+  // STATE 3: SUBMISSIONS ARE OPEN (Active Form Renders Here)
+  // =========================================================================
   return (
     <div className="font-sans space-y-8 max-w-4xl mx-auto py-6">
       <div className="bg-gradient-to-r from-blue-900 via-indigo-900 to-slate-900 p-8 rounded-3xl text-white shadow-xl text-center">
@@ -672,4 +687,4 @@ const SubmitPaperPage = () => {
   );
 };
 
-export default SubmitPaperPage; 
+export default SubmitPaperPage;

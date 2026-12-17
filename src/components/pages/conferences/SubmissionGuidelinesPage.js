@@ -241,7 +241,7 @@ const SubmissionGuidelinesPage = () => {
                     </a>
                     
                     <Link
-                        to="/submit-paper"
+                        to="/conferences/submit-paper"
                         className="w-full sm:w-auto px-5 py-3 bg-white hover:bg-slate-100 text-slate-900 rounded-xl text-xs font-bold uppercase tracking-wider transition shadow-lg flex items-center justify-center gap-2"
                     >
                         <span>Go to Submission Portal</span>

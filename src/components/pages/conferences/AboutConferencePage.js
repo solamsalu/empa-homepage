@@ -119,7 +119,7 @@ const AboutConferencePage = () => {
 
                         <div className="pt-2">
                             <Link
-                                to="/submit-paper"
+                                to="/conferences/submit-paper"
                                 className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-xs font-bold uppercase tracking-wider text-white bg-emerald-600 hover:bg-emerald-700 transition shadow-lg shadow-emerald-600/20 active:scale-95"
                             >
                                 <span>Submit Your Paper Now</span>
