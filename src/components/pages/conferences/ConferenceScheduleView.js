@@ -30,6 +30,39 @@
 // const cleanHtml = (text) => (text ? text.replace(/<[^>]*>?/gm, '').trim() : '');
 // const cleanRoleSuffix = (name) => (name ? name.replace(/\(.*?\)/g, '').trim() : '');
 
+// // Cross-browser safe date parser (prevents Invalid Date on Safari/iOS)
+// const safeParseDate = (val) => {
+//   if (!val || (typeof val !== 'string' && !(val instanceof Date))) return null;
+//   if (typeof val === 'string' && val.startsWith('0000')) return null;
+//   const normalized = typeof val === 'string' ? val.trim().replace(' ', 'T') : val;
+//   const d = new Date(normalized);
+//   if (isNaN(d.getTime()) || d.getFullYear() < 1978) return null;
+//   return d;
+// };
+
+// // Safe formatter for **bold** and *italic* text in welcome letters (zero XSS risk)
+// const renderFormattedMessage = (text) => {
+//   if (!text) return null;
+//   const parts = String(text).split(/(\*\*.*?\*\*|\*[^*]+\*)/g);
+//   return parts.map((part, idx) => {
+//     if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+//       return (
+//         <strong key={idx} className="font-bold text-[#081529]">
+//           {part.slice(2, -2)}
+//         </strong>
+//       );
+//     }
+//     if (part.startsWith('*') && part.endsWith('*') && part.length > 2) {
+//       return (
+//         <em key={idx} className="italic">
+//           {part.slice(1, -1)}
+//         </em>
+//       );
+//     }
+//     return <React.Fragment key={idx}>{part}</React.Fragment>;
+//   });
+// };
+
 // const ConferenceScheduleView = ({ conferenceId, onBack }) => {
 //   const navigate = useNavigate();
 
@@ -39,6 +72,7 @@
 //   const [schedule, setSchedule] = useState([]);
 //   const [conferenceInfo, setConferenceInfo] = useState(null);
 //   const [loading, setLoading] = useState(true);
+//   const [isPrinting, setIsPrinting] = useState(false);
 //   const [search, setSearch] = useState('');
 //   const [archiveSearch, setArchiveSearch] = useState('');
 //   const [selectedTrack, setSelectedTrack] = useState('all');
@@ -76,11 +110,9 @@
 //         const todayStart = new Date();
 //         todayStart.setHours(0, 0, 0, 0);
 
-//         const parseValidDate = (val) => {
-//           if (!val || (typeof val !== 'string' && !(val instanceof Date))) return null;
-//           if (typeof val === 'string' && val.startsWith('0000')) return null;
-//           const d = new Date(val);
-//           if (isNaN(d.getTime()) || d.getFullYear() < 1978) return null;
+//         const parseEndOfDay = (val) => {
+//           const d = safeParseDate(val);
+//           if (!d) return null;
 //           d.setHours(23, 59, 59, 999);
 //           return d;
 //         };
@@ -107,7 +139,7 @@
 //             c.paper_submission_end,
 //             c.paper_submission_start
 //           ]
-//             .map(parseValidDate)
+//             .map(parseEndOfDay)
 //             .filter(Boolean);
 
 //           const hasFutureOrCurrentDate =
@@ -121,8 +153,8 @@
 //         });
 
 //         activeOrUpcoming.sort((a, b) => {
-//           const da = parseValidDate(a.start_date || a.conference_date || a.submission_start_date);
-//           const db = parseValidDate(b.start_date || b.conference_date || b.submission_start_date);
+//           const da = parseEndOfDay(a.start_date || a.conference_date || a.submission_start_date);
+//           const db = parseEndOfDay(b.start_date || b.conference_date || b.submission_start_date);
 //           if (!da && !db) return 0;
 //           if (!da) return 1;
 //           if (!db) return -1;
@@ -130,8 +162,8 @@
 //         });
 
 //         concluded.sort((a, b) => {
-//           const da = parseValidDate(a.end_date || a.start_date || a.conference_date);
-//           const db = parseValidDate(b.end_date || b.start_date || b.conference_date);
+//           const da = parseEndOfDay(a.end_date || a.start_date || a.conference_date);
+//           const db = parseEndOfDay(b.end_date || b.start_date || b.conference_date);
 //           return (db ? db.getTime() : 0) - (da ? da.getTime() : 0);
 //         });
 
@@ -208,15 +240,15 @@
 //   };
 
 //   const generateGoogleCalendarUrl = (item) => {
-//     if (!item.session_time) return '#';
-//     const startTime = new Date(item.session_time);
+//     const startTime = safeParseDate(item.session_time);
+//     if (!startTime) return '#';
 //     const endTime = new Date(startTime.getTime() + (item.duration_minutes || 45) * 60 * 1000);
 //     const toGCalDate = (d) => d.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
 //     const title = encodeURIComponent(`[EMPA] ${cleanHtml(item.title)}`);
 //     const details = encodeURIComponent(
 //       `Speaker/Presenter: ${item.presenter_name}\nAbstract:\n${cleanHtml(item.abstract || '')}`
 //     );
-//     const location = encodeURIComponent(item.room || 'Main Auditorium, Addis Ababa, Ethiopia');
+//     const location = encodeURIComponent(item.room || 'Main Auditorium');
 //     return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${toGCalDate(
 //       startTime
 //     )}/${toGCalDate(endTime)}&details=${details}&location=${location}`;
@@ -252,13 +284,14 @@
 //   );
 
 //   const groupedByDate = paginatedItems.reduce((acc, curr) => {
-//     const dateKey = curr.session_time
-//       ? new Date(curr.session_time).toLocaleDateString('en-US', {
-//           weekday: 'long',
-//           month: 'long',
-//           day: 'numeric',
-//           year: 'numeric'
-//         })
+//     const parsedDate = safeParseDate(curr.session_time);
+//     const dateKey = parsedDate
+//       ? parsedDate.toLocaleDateString('en-US', {
+//         weekday: 'long',
+//         month: 'long',
+//         day: 'numeric',
+//         year: 'numeric'
+//       })
 //       : 'Program Sessions';
 //     if (!acc[dateKey]) acc[dateKey] = [];
 //     acc[dateKey].push(curr);
@@ -266,13 +299,14 @@
 //   }, {});
 
 //   const printGroupedByDate = filteredSchedule.reduce((acc, curr) => {
-//     const dateKey = curr.session_time
-//       ? new Date(curr.session_time).toLocaleDateString('en-US', {
-//           weekday: 'long',
-//           month: 'long',
-//           day: 'numeric',
-//           year: 'numeric'
-//         })
+//     const parsedDate = safeParseDate(curr.session_time);
+//     const dateKey = parsedDate
+//       ? parsedDate.toLocaleDateString('en-US', {
+//         weekday: 'long',
+//         month: 'long',
+//         day: 'numeric',
+//         year: 'numeric'
+//       })
 //       : 'Program Sessions';
 //     if (!acc[dateKey]) acc[dateKey] = [];
 //     acc[dateKey].push(curr);
@@ -289,10 +323,18 @@
 //   const confAcronym = conferenceInfo?.acronym || 'EMPA-2026';
 //   const confTheme =
 //     conferenceInfo?.theme || 'Frontiers in Pure, Applied & Computational Mathematics';
-//   const confVenue =
-//     [conferenceInfo?.venue || conferenceInfo?.location]
-//       .filter(Boolean)
-//       .join(', ') || 'Addis Ababa University';
+
+//   // Clean Venue Resolution (Never duplicates or forces Addis Ababa)
+//   const rawVenue = (conferenceInfo?.venue || conferenceInfo?.location || '').trim();
+//   const rawCity = (conferenceInfo?.city || '').trim();
+//   const confVenue = (() => {
+//     if (rawVenue && rawCity) {
+//       return rawVenue.toLowerCase().includes(rawCity.toLowerCase())
+//         ? rawVenue
+//         : `${rawVenue}, ${rawCity}`;
+//     }
+//     return rawVenue || rawCity || 'Addis Ababa University';
+//   })();
 
 //   const confHost = conferenceInfo?.host_institution || 'Addis Ababa University (AAU)';
 
@@ -313,7 +355,7 @@
 //     );
 
 //     if (/^\/images\//i.test(normalizedPath)) {
-//       return `${process.env.PUBLIC_URL || ''}${normalizedPath}`;
+//       return `${window.location.origin}${process.env.PUBLIC_URL || ''}${normalizedPath}`;
 //     }
 
 //     return `${backendOrigin}${normalizedPath}`;
@@ -323,7 +365,7 @@
 //     setHostLogoFailed(false);
 //   }, [resolvedHostLogoUrl]);
 
-//   const empaLogoUrl = `${process.env.PUBLIC_URL || ''}/images/empa_logo.jpg`;
+//   const empaLogoUrl = `${window.location.origin}${process.env.PUBLIC_URL || ''}/images/empa_logo.jpg`;
 
 //   const hostInitials =
 //     confHost
@@ -335,7 +377,6 @@
 //       .map((w) => w[0])
 //       .join('') || 'HOST';
 
-//   // Clean frameless circular logo renderer (no golden ring)
 //   const renderHostLogo = (sizeClass = 'w-14 h-14', darkBg = false) => {
 //     if (resolvedHostLogoUrl && !hostLogoFailed) {
 //       return (
@@ -353,11 +394,10 @@
 //     }
 //     return (
 //       <div
-//         className={`${sizeClass} rounded-2xl flex items-center justify-center text-[9pt] font-black shadow-md shrink-0 ${
-//           darkBg
+//         className={`${sizeClass} rounded-2xl flex items-center justify-center text-[9pt] font-black shadow-md shrink-0 ${darkBg
 //             ? 'bg-white/15 text-white border border-white/25'
 //             : 'bg-[#081529] text-white'
-//         }`}
+//           }`}
 //       >
 //         {hostInitials}
 //       </div>
@@ -375,6 +415,7 @@
 //       />
 //     </div>
 //   );
+
 //   const confSponsors =
 //     conferenceInfo?.sponsors_text ||
 //     'Ministry of Innovation & Technology (MInT) • African Mathematical Union (AMU) • International Centre for Theoretical Physics (ICTP)';
@@ -386,61 +427,115 @@
 //     conferenceInfo?.signatory_chair_name || 'Dr. Tilahun Abebe'
 //   );
 
+//   // Add this helper before your component
+//   const paginateMessages = (messagesArray, itemsPerPage = 2) => {
+//     const pages = [];
+//     for (let i = 0; i < messagesArray.length; i += itemsPerPage) {
+//       pages.push(messagesArray.slice(i, i + itemsPerPage));
+//     }
+//     return pages;
+//   };
+
+
 //   const welcomeMessages = {
-//     empaPresident:
-//       conferenceInfo?.empa_president_message ||
-//       'Welcome to our annual national symposium. This year we celebrate ground-breaking collaborations spanning pure mathematics, numerical analysis, data science, and industrial applications across Ethiopia and the wider mathematical community.',
-//     hostPresident:
-//       conferenceInfo?.host_president_message ||
-//       `It is with great honor that ${confHost} hosts this national gathering. Mathematics forms the rigorous foundation upon which scientific discovery and technological transformation are built.`,
-//     hostVp:
-//       conferenceInfo?.host_vp_message ||
-//       'We celebrate the synergy between foundational research and societal impact as we welcome mathematical scholars and young researchers to our campus.',
-//     dean:
-//       conferenceInfo?.dean_message ||
-//       'Our College is proud to partner with EMPA in advancing quantitative literacy, interdisciplinary modeling, and academic excellence.',
-//     deptHead:
-//       conferenceInfo?.dept_head_message ||
-//       'Collaboration across institutions is vital for nurturing Ethiopia’s next generation of mathematicians. We wish all participants fruitful deliberations.',
-//     coordinator:
-//       conferenceInfo?.coordinator_message ||
-//       'Coordinating both our national research conference and student mathematics olympiads requires collective dedication. Thank you to all partners.'
+//     empaPresident: `Dear Colleagues and Students,
+
+// On behalf of the Ethiopian Mathematics Professionals’ Association (EMPA) and myself, I warmly congratulate the Department of Mathematics at Wolkite University on celebrating fifteen remarkable years of achievement.
+
+// The Department is one of EMPA’s most valued partners and Olympiad centers. Through its proactive leadership—including hosting mathematics competitions and participating in our 8th and 9th Annual Conferences as well as the 2nd and 3rd National Mathematics Olympiads—it has consistently helped turn shared initiatives into reality. EMPA is especially proud that Wolkite University is co-organizing the 10th Annual Conference on Mathematics and Mathematics Education and the 4th Ethiopian National Mathematics Olympiad in 2019 E.C., placing the University at the heart of Ethiopia’s mathematical community. Thus, EMPA is deeply grateful to the University leadership and the Department for this commitment.
+
+// We value the Department’s ongoing dedication to advancing mathematics education, fostering rigorous scientific inquiry, and nurturing the next generation of mathematicians, educators, and innovators. As you look ahead, we encourage the Department to build on this strong foundation by deepening interdisciplinary research, embracing computational and emerging technologies, and expanding international partnerships. With sustained commitment, we are confident the Department is well positioned to become an internationally recognized center of excellence in mathematical research and technological advancement.
+
+// With warm congratulations,
+// Samuel Asefa Fufa (PhD)
+// President, Ethiopian Mathematics Professionals’ Association (EMPA)
+// Addis Ababa, Ethiopia`,
+
+//     hostPresident: `On behalf of Wolkite University and on my own behalf, I would like to extend a warm welcome and heartfelt gratitude to the Department of Mathematics, the Ethiopian Mathematics Professionals Association (EMPA), and the entire WKU community as we prepare to host the prestigious 25th International Conference on Mathematics and Mathematics Education alongside the 15th Ethiopian National Mathematics Olympiad, under the inspiring grand theme: “Mathematics Lights the Way.”
+
+// Our university is proud to be one of the vibrant third-generation higher education institutions in Ethiopia, actively expanding both its undergraduate and postgraduate programs in regular and continuing education across various colleges and schools. Within the College of Natural and Computational Sciences, the Department of Mathematics stands as a foundational pillar essential to the advancement of modern science, engineering, data-driven technologies, and quantitative reasoning.
+
+// This upcoming international gathering holds special significance for our institution, as it coincides with a historic milestone: Honoring 15 Years of Growth and Achievement of the Department of Mathematics at Wolkite University (2012–2027). Since its establishment in 2012, the department has grown remarkably. A cornerstone of this growth is the active implementation of its revised Outcome-Based Education curriculum, rolled out in the 2025/26 Academic Year, which equips our students with specialized, real-world skills in Applied Mathematics.
+
+// International conferences and national olympiads provide invaluable platforms to reflect on scientific progress, encourage young mathematical talent, present groundbreaking research, and build collaborative bridges. In today's rapidly evolving world, mathematical science underpins every major technological and socio-economic breakthrough. Therefore, I am confident that the discussions generated during this grand event will illuminate solutions for national and global development demands.
+
+// I extend my sincere appreciation to the CNCS Dean, the Head and staff of the Department of Mathematics, the organizing committees, and EMPA for their vital collaboration. I wish all participants, delegates, and young Olympiad competitors a fruitful, inspiring exchange of ideas and a pleasant stay at Wolkite University.
+
+// — Abdelmuhsin Hassen Alajib (PhD)
+// President, Wolkite University`,
+
+//     hostVp: `Dear Members of EMPA, Honored Guests, Fellow Scholars, and WKU Community,
+
+// It is a deep personal and professional honor to welcome you to Wolkite University for the 25th International Conference on Mathematics and Mathematics Education and the 15th Ethiopian National Mathematics Olympiad, organized under the grand theme: “Mathematics Lights the Way.”
+
+// As both a faculty member of the Department of Mathematics and an active member of EMPA, this gathering holds immense meaning for me. It marks a proud moment as we celebrate 15 Years of Growth and Achievement (2012–2027) of our department. Over the past decade and a half, our department has transitioned toward high-impact research. Following the rollout of our revised OBE curriculum in the 2025/26 Academic Year, our academic focus centers firmly on Applied Mathematics (Financial Mathematics, Optimization, and Computational Modeling) to address complex industrial, economic, and technological challenges.
+
+// Professional platforms like EMPA, together with national olympiads, play a transformative role: inspiring early interest in STEM, advancing teaching methodologies, establishing modern computational research labs, and fostering collaborative research across borders. As our theme asserts, mathematics truly lights the path forward for sustainable technological advancement and scientific innovation.
+
+// I extend my heartfelt gratitude to WKU management, the EMPA executive committee, the CNCS Dean, and the organizing committee for bringing this event to fruition. I wish researchers and Olympiad participants a fruitful and memorable experience.
+
+// — Yohannes Gebru Aemro (PhD)
+// Vice President, Research and Technology Transfer`,
+
+//     dean: `On behalf of the College of Natural and Computational Sciences (CNCS), it gives me great joy to welcome you all to Wolkite University for the 25th International Conference on Mathematics and Mathematics Education and the 15th Ethiopian National Mathematics Olympiad, held in collaboration with EMPA under the theme “Mathematics Lights the Way.”
+
+// The College of Natural and Computational Sciences was launched during Wolkite University’s establishment in 2012. Over the past 15 years (2012–2027), CNCS has expanded significantly, now encompassing seven active departments offering diverse undergraduate and postgraduate programs.
+
+// As we celebrate 15 Years of Academic Growth of the Department of Mathematics, we celebrate one of our foundational pillars. The active implementation of the department’s revised Outcome-Based Education (OBE) curriculum, introduced in the 2025/26 Academic Year with a strong focus on Applied Mathematics (Financial Mathematics, Optimization, and Computational Modeling), demonstrates our commitment to delivering industry-relevant, practical scientific education.
+
+// I wish all researchers, delegates, and young Olympiad participants an engaging, inspiring exchange of mathematical knowledge.
+
+// — Sebsib Muanenda (Assistant Professor)
+// Dean, College of Natural and Computational Sciences, Wolkite University`,
+
+//     deptHead: `Your Excellencies Wolkite University Officials, Executive Members of EMPA, CNCS Dean, Distinguished Guests, Olympiad Contestants, and Students,
+
+// On behalf of the Department of Mathematics, it is my absolute privilege to welcome you to the 25th International Conference on Mathematics and Mathematics Education and the 15th Ethiopian National Mathematics Olympiad, themed: “Mathematics Lights the Way.”
+
+// This event is the crown jewel of our 15th Anniversary Celebrations (2012–2027). Since launching in 2012 as a pioneer department, we have grown into a center of academic excellence. To meet modern developmental demands, we are currently implementing our revised Outcome-Based Education (OBE) curriculum, introduced in the 2025/26 Academic Year. This curriculum centers our focus on Applied Mathematics—specifically Financial Mathematics, Optimization, and Computational Modeling.
+
+// To support this practical curriculum, our department—with the strong backing of WKU leadership and the CNCS Dean’s Office—continues to expand its computational facilities, research labs, and academic partnerships.
+
+// We are excited to host international scholars alongside Ethiopia’s brightest young mathematical minds competing in the 15th National Mathematics Olympiad. We look forward to engaging in rich scientific dialogues and building strong research collaborations with you all.
+
+// Welcome to Wolkite University once again!
+
+// — Yetneberk Kuma Feyissa (PhD)
+// Head, Department of Mathematics, Wolkite University`
 //   };
 
 //   const importantUpdates = conferenceInfo?.important_updates?.trim() || '';
 
-//   const confYear = conferenceInfo?.start_date
-//     ? new Date(conferenceInfo.start_date).getFullYear()
-//     : new Date().getFullYear();
+//   const startDateParsed = safeParseDate(conferenceInfo?.start_date);
+//   const endDateParsed = safeParseDate(conferenceInfo?.end_date);
+//   const confYear = startDateParsed ? startDateParsed.getFullYear() : new Date().getFullYear();
 
-//   const confDateRange = conferenceInfo?.start_date
-//     ? `${new Date(conferenceInfo.start_date).toLocaleDateString('en-US', {
+//   const confDateRange = startDateParsed
+//     ? `${startDateParsed.toLocaleDateString('en-US', {
+//       month: 'long',
+//       day: 'numeric',
+//       year: 'numeric'
+//     })}${endDateParsed && conferenceInfo.end_date !== conferenceInfo.start_date
+//       ? ` – ${endDateParsed.toLocaleDateString('en-US', {
 //         month: 'long',
 //         day: 'numeric',
 //         year: 'numeric'
-//       })}${
-//         conferenceInfo.end_date && conferenceInfo.end_date !== conferenceInfo.start_date
-//           ? ` – ${new Date(conferenceInfo.end_date).toLocaleDateString('en-US', {
-//               month: 'long',
-//               day: 'numeric',
-//               year: 'numeric'
-//             })}`
-//           : ''
-//       }`
+//       })}`
+//       : ''
+//     }`
 //     : `${confYear}`;
 
 //   const isLocalhost =
 //     window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
 //   const publicOrigin = isLocalhost ? 'https://www.eth-math.org' : window.location.origin;
 
-//   const liveProceedingsUrl = `${publicOrigin}/conferences${
-//     selectedConfId ? `?conference=${selectedConfId}` : ''
-//   }`;
-//   const backCoverQrUrl = !isLocalhost
-//     ? `https://api.qrserver.com/v1/create-qr-code/?size=160x160&margin=4&color=081529&data=${encodeURIComponent(
-//         liveProceedingsUrl
-//       )}`
-//     : '';
+//   const liveProceedingsUrl = `${publicOrigin}/conferences${selectedConfId ? `?conference=${selectedConfId}` : ''
+//     }`;
+
+//   // Always render QR code so it works on both localhost testing and production
+//   const backCoverQrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&margin=4&color=081529&data=${encodeURIComponent(
+//     liveProceedingsUrl
+//   )}`;
 
 //   const keynotes = schedule.filter(
 //     (s) => s.item_type === 'special' && ['keynote', 'plenary'].includes(s.presentation_type)
@@ -456,31 +551,29 @@
 //   const panelSecNum = panels.length > 0 ? String(++sectionCounter).padStart(2, '0') : null;
 //   const papersSecNum = String(++sectionCounter).padStart(2, '0');
 
+//   // CHROME-SAFE ISOLATED IFRAME PRINT HANDLER (Prevents empty pages in Google Chrome)
 //   const handlePrint = () => {
 //     const bookNode = document.getElementById('academic-book-of-abstracts');
-//     if (!bookNode) {
-//       alert("Book of Abstracts container not found.");
-//       return;
-//     }
+//     if (!bookNode || isPrinting) return;
 
+//     setIsPrinting(true);
 //     const safeAcronym = confAcronym.replace(/[\\/:*?"<>|]/g, '').trim();
 //     const desiredFilename = `${safeAcronym} - Official Program & Book of Abstracts`;
 //     const originalTitle = document.title;
 
 //     document.title = desiredFilename;
 
-//     // Clone the book element
 //     const clonedBook = bookNode.cloneNode(true);
-//     clonedBook.style.display = 'block'; // Ensure it's visible in the iframe
+//     clonedBook.style.display = 'block';
 
-//     // Strip out broken images
+//     // Ensure every img inside the clone has an explicit absolute URL
 //     clonedBook.querySelectorAll('img').forEach((img) => {
-//       if (!img.complete || img.naturalWidth === 0) {
-//         img.remove();
+//       const srcAttr = img.getAttribute('src');
+//       if (srcAttr && srcAttr.startsWith('/')) {
+//         img.setAttribute('src', `${window.location.origin}${srcAttr}`);
 //       }
 //     });
 
-//     // Create an isolated hidden iframe
 //     const iframe = document.createElement('iframe');
 //     iframe.style.position = 'fixed';
 //     iframe.style.right = '0';
@@ -491,8 +584,6 @@
 //     document.body.appendChild(iframe);
 
 //     const doc = iframe.contentWindow.document;
-
-//     // Extract all page stylesheets and style tags
 //     const styles = Array.from(document.querySelectorAll('link[rel="stylesheet"], style'))
 //       .map((el) => el.outerHTML)
 //       .join('\n');
@@ -502,6 +593,7 @@
 //       <!DOCTYPE html>
 //       <html>
 //         <head>
+//           <base href="${window.location.origin}/" />
 //           <title>${desiredFilename}</title>
 //           ${styles}
 //           <style>
@@ -509,18 +601,108 @@
 //               size: A4 portrait;
 //               margin: 0mm !important;
 //             }
-//             body {
+//             * {
+//               -webkit-print-color-adjust: exact !important;
+//               print-color-adjust: exact !important;
+//               box-sizing: border-box !important;
+//             }
+//             html, body {
+//               width: 210mm !important;
+//               height: auto !important;
 //               margin: 0 !important;
 //               padding: 0 !important;
 //               background: #ffffff !important;
+//               font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
 //             }
 //             #academic-book-of-abstracts {
 //               display: block !important;
 //               position: relative !important;
 //               left: 0 !important;
 //               top: 0 !important;
+//               margin: 0 !important;
+//               padding: 0 !important;
 //               width: 210mm !important;
 //               background: #ffffff !important;
+//               color: #0f172a;
+//               font-size: 9.5pt;
+//               line-height: 1.45;
+//             }
+//             #academic-book-of-abstracts .cert-amharic {
+//               font-family: 'Noto Sans Ethiopic', 'Nyala', sans-serif !important;
+//             }
+//             #academic-book-of-abstracts .cert-serif {
+//               font-family: 'EB Garamond', 'Georgia', 'Times New Roman', serif !important;
+//             }
+//             #academic-book-of-abstracts .cert-mono {
+//               font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace !important;
+//               font-variant-numeric: tabular-nums !important;
+//             }
+//             .a4-cover {
+//               width: 210mm !important;
+//               height: 297mm !important;
+//               min-height: 297mm !important;
+//               max-height: 297mm !important;
+//               margin: 0 !important;
+//               padding: 15mm 16mm !important;
+//               display: grid !important;
+//               grid-template-rows: auto 1fr auto !important;
+//               align-items: center !important;
+//               overflow: hidden !important;
+//               position: relative !important;
+//               background-color: #081529 !important;
+//               color: #ffffff !important;
+//               page-break-after: always !important;
+//               break-after: page !important;
+//             }
+//             .a4-back-cover {
+//               width: 210mm !important;
+//               height: 297mm !important;
+//               min-height: 297mm !important;
+//               max-height: 297mm !important;
+//               margin: 0 !important;
+//               padding: 15mm 18mm !important;
+//               display: grid !important;
+//               grid-template-rows: auto 1fr auto !important;
+//               overflow: hidden !important;
+//               position: relative !important;
+//               background-color: #081529 !important;
+//               color: #ffffff !important;
+//               page-break-before: always !important;
+//               break-before: page !important;
+//             }
+//             .a4-sheet {
+//               width: 210mm !important;
+//               height: 297mm !important;
+//               min-height: 297mm !important;
+//               max-height: 297mm !important;
+//               margin: 0 !important;
+//               padding: 14mm 16mm !important;
+//               page-break-after: always !important;
+//               break-after: page !important;
+//               overflow: hidden !important;
+//               position: relative !important;
+//               background: radial-gradient(circle at 88% 12%, #ffffff 0%, #fcfbf7 62%, #f5f2e9 100%) !important;
+//             }
+//             .a4-flow-sheet {
+//               width: 210mm !important;
+//               min-height: 297mm !important;
+//               margin: 0 !important;
+//               padding: 14mm 16mm !important;
+//               display: flex !important;
+//               flex-direction: column !important;
+//               justify-content: space-between !important;
+//               background-color: #fcfbf7 !important;
+//             }
+//             .avoid-break {
+//               break-inside: avoid !important;
+//               page-break-inside: avoid !important;
+//             }
+//             thead {
+//               display: table-header-group;
+//             }
+//             tr {
+//               break-inside: avoid;
+//               page-break-inside: avoid;
 //             }
 //           </style>
 //         </head>
@@ -533,155 +715,69 @@
 
 //     const cleanup = () => {
 //       document.title = originalTitle;
+//       setIsPrinting(false);
 //       if (document.body.contains(iframe)) {
 //         document.body.removeChild(iframe);
 //       }
-//       window.removeEventListener('afterprint', cleanup);
 //     };
-//     window.addEventListener('afterprint', cleanup);
 
-//     // Trigger print once iframe is loaded
-//     iframe.onload = () => {
+//     iframe.onload = async () => {
+//       // Wait for all images inside the iframe to load (2.5s max fallback)
+//       const iframeImgs = Array.from(doc.querySelectorAll('img'));
+//       await Promise.all(
+//         iframeImgs.map((img) => {
+//           if (img.complete && img.naturalWidth > 0) return Promise.resolve();
+//           return new Promise((resolve) => {
+//             img.onload = resolve;
+//             img.onerror = () => {
+//               img.style.display = 'none';
+//               resolve();
+//             };
+//             setTimeout(resolve, 2500);
+//           });
+//         })
+//       );
+
 //       setTimeout(() => {
 //         iframe.contentWindow.focus();
 //         iframe.contentWindow.onafterprint = cleanup;
 //         iframe.contentWindow.print();
-//         setTimeout(cleanup, 2000);
-//       }, 500);
+//         setTimeout(cleanup, 2500);
+//       }, 250);
 //     };
 //   };
 
 //   return (
 //     <div className="space-y-6 font-sans">
-//       {/* =========================================================================
-//           EXACT A4 FULL-BLEED & DUPLEX BOOKBINDING PRINT STYLESHEET (210mm x 297mm)
-//           ========================================================================= */}
 //       <style
 //         dangerouslySetInnerHTML={{
 //           __html: `
-//         @media print {
-//           @page {
-//             size: A4 portrait;
-//             margin: 0mm !important;
-//           }
-//           * {
-//             -webkit-print-color-adjust: exact !important;
-//             print-color-adjust: exact !important;
-//             box-sizing: border-box !important;
-//           }
-//           html, body {
-//             width: 210mm !important;
-//             height: auto !important;
-//             margin: 0 !important;
-//             padding: 0 !important;
-//             background: #ffffff !important;
-//             font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
-//           }
-//           body * {
-//             visibility: hidden !important;
-//           }
-//           #academic-book-of-abstracts,
-//           #academic-book-of-abstracts * {
-//             visibility: visible !important;
-//           }
-//           #academic-book-of-abstracts {
-//             position: absolute !important;
-//             left: 0 !important;
-//             top: 0 !important;
-//             margin: 0 !important;
-//             padding: 0 !important;
-//             width: 210mm !important;
-//             background: #ffffff !important;
-//             color: #0f172a;
-//             font-size: 9.5pt;
-//             line-height: 1.45;
-//             font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
-//           }
-//           #academic-book-of-abstracts .cert-amharic {
-//             font-family: 'Noto Sans Ethiopic', 'Nyala', sans-serif !important;
-//           }
-//           #academic-book-of-abstracts .cert-serif {
-//             font-family: 'EB Garamond', 'Georgia', 'Times New Roman', serif !important;
-//           }
-//           #academic-book-of-abstracts .cert-mono {
-//             font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace !important;
-//             font-variant-numeric: tabular-nums !important;
-//           }
-//           .a4-cover {
-//             width: 210mm !important;
-//             height: 297mm !important;
-//             min-height: 297mm !important;
-//             max-height: 297mm !important;
-//             margin: 0 !important;
-//             padding: 15mm 16mm !important;
-//             display: grid !important;
-//             grid-template-rows: auto 1fr auto !important;
-//             align-items: center !important;
-//             overflow: hidden !important;
-//             position: relative !important;
-//             background-color: #081529 !important;
-//             color: #ffffff !important;
-//             page-break-after: always !important;
-//             break-after: page !important;
-//           }
-//           .a4-back-cover {
-//             width: 210mm !important;
-//             height: 297mm !important;
-//             min-height: 297mm !important;
-//             max-height: 297mm !important;
-//             margin: 0 !important;
-//             padding: 15mm 18mm !important;
-//             display: grid !important;
-//             grid-template-rows: auto 1fr auto !important;
-//             overflow: hidden !important;
-//             position: relative !important;
-//             background-color: #081529 !important;
-//             color: #ffffff !important;
-//             page-break-before: always !important;
-//             break-before: page !important;
-//           }
-//           .a4-sheet {
-//             width: 210mm !important;
-//             height: 297mm !important;
-//             min-height: 297mm !important;
-//             max-height: 297mm !important;
-//             margin: 0 !important;
-//             padding: 14mm 16mm !important;
-//             page-break-after: always !important;
-//             break-after: page !important;
-//             overflow: hidden !important;
-//             position: relative !important;
-//             background: radial-gradient(circle at 88% 12%, #ffffff 0%, #fcfbf7 62%, #f5f2e9 100%) !important;
-//           }
-//           .a4-flow-sheet {
-//             width: 210mm !important;
-//             min-height: 297mm !important;
-//             margin: 0 !important;
-//             padding: 14mm 16mm !important;
-//             display: flex !important;
-//             flex-direction: column !important;
-//             justify-content: space-between !important;
-//             background-color: #fcfbf7 !important;
-//           }
-//           .avoid-break {
-//             break-inside: avoid !important;
-//             page-break-inside: avoid !important;
-//           }
-//           .no-print {
-//             display: none !important;
-//           }
-//           thead {
-//             display: table-header-group;
-//           }
-//           tr {
-//             break-inside: avoid;
-//             page-break-inside: avoid;
-//           }
-//         }
-//       `
+//             @media print {
+//               @page { size: A4 portrait; margin: 0; }
+//               body { margin: 0; padding: 0; }
+//               .no-print { display: none !important; }
+
+//               /* The Page Wrapper */
+//               .a4-page {
+//                 width: 210mm;
+//                 height: 297mm;
+//                 position: relative;
+//                 page-break-after: always;
+//                 display: flex;
+//                 flex-direction: column;
+//                 background: #ffffff;
+//                 padding: 15mm;
+//                 box-sizing: border-box;
+//               }
+
+//               /* Consistent Header & Footer for every page */
+//               .page-header { font-size: 8pt; color: #64748b; border-bottom: 1px solid #cbd5e1; padding-bottom: 10px; margin-bottom: 20px; text-transform: uppercase; letter-spacing: 1px; }
+//               .page-footer { position: absolute; bottom: 15mm; left: 15mm; right: 15mm; border-top: 1px solid #cbd5e1; pt: 10px; font-size: 8pt; color: #94a3b8; display: flex; justify-content: space-between; }
+//             }
+//           `
 //         }}
 //       />
-
+      
 //       {/* =========================================================================
 //           MODE A: ACTIVE OR UPCOMING CONFERENCE HERO HEADER
 //           ========================================================================= */}
@@ -752,10 +848,11 @@
 //               {schedule.length > 0 && (
 //                 <button
 //                   onClick={handlePrint}
-//                   className="inline-flex items-center justify-center gap-2 px-5 py-3 bg-amber-400 hover:bg-amber-300 text-[#081529] rounded-2xl text-xs font-black uppercase tracking-wider transition shadow-lg active:scale-95"
+//                   disabled={isPrinting}
+//                   className="inline-flex items-center justify-center gap-2 px-5 py-3 bg-amber-400 hover:bg-amber-300 text-[#081529] rounded-2xl text-xs font-black uppercase tracking-wider transition shadow-lg active:scale-95 disabled:opacity-60"
 //                 >
 //                   <Printer size={15} />
-//                   <span>Export Book of Abstracts (A4 PDF)</span>
+//                   <span>{isPrinting ? 'Preparing PDF...' : 'Export Book of Abstracts (A4 PDF)'}</span>
 //                 </button>
 //               )}
 //             </div>
@@ -817,7 +914,7 @@
 //         </div>
 //       )}
 
-//       {/* WEB IMPORTANT SYMPOSIUM UPDATES BANNER (ONLY FOR ACTIVE / UPCOMING CONFERENCE) */}
+//       {/* WEB IMPORTANT SYMPOSIUM UPDATES BANNER */}
 //       {activeConferences.length > 0 && importantUpdates && (
 //         <div className="no-print rounded-2xl bg-amber-50 border border-amber-300 border-l-4 border-l-amber-500 p-4 flex items-start gap-3 shadow-xs">
 //           <div className="p-2 rounded-xl bg-amber-400/20 text-amber-800 shrink-0 mt-0.5">
@@ -955,11 +1052,10 @@
 //                   return (
 //                     <div
 //                       key={`${item.item_type || 'paper'}-${item.id}`}
-//                       className={`bg-white rounded-2xl border p-5 shadow-sm transition ${
-//                         isKeynote
+//                       className={`bg-white rounded-2xl border p-5 shadow-sm transition ${isKeynote
 //                           ? 'border-l-4 border-l-amber-500 border-amber-300 bg-gradient-to-r from-amber-50/40 to-white'
 //                           : 'border-l-4 border-l-[#081529] border-slate-200 hover:border-slate-300 hover:shadow-md'
-//                       }`}
+//                         }`}
 //                     >
 //                       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
 //                         <div className="space-y-2 flex-grow">
@@ -972,11 +1068,10 @@
 //                               {item.room || 'Main Hall'}
 //                             </span>
 //                             <span
-//                               className={`text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-md border ${
-//                                 isKeynote
+//                               className={`text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-md border ${isKeynote
 //                                   ? 'bg-amber-100 text-amber-900 border-amber-300'
 //                                   : 'bg-[#081529]/5 text-[#081529] border-[#081529]/15'
-//                               }`}
+//                                 }`}
 //                             >
 //                               {item.presentation_type || 'Oral'}
 //                             </span>
@@ -1029,9 +1124,8 @@
 //                               <span>Abstract</span>
 //                               <ChevronDown
 //                                 size={14}
-//                                 className={`transform transition duration-200 ${
-//                                   isExpanded ? 'rotate-180' : ''
-//                                 }`}
+//                                 className={`transform transition duration-200 ${isExpanded ? 'rotate-180' : ''
+//                                   }`}
 //                               />
 //                             </button>
 //                           )}
@@ -1076,7 +1170,6 @@
 //         </div>
 //       ) : (
 //         <>
-//           {/* Upcoming conference notice when timetable is not yet published */}
 //           {activeConferences.length > 0 && schedule.length === 0 && (
 //             <div className="no-print bg-white rounded-3xl p-10 text-center border border-dashed border-slate-200 space-y-2">
 //               <Calendar className="mx-auto h-10 w-10 text-slate-300" />
@@ -1124,17 +1217,15 @@
 //             ) : (
 //               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
 //                 {filteredPastConferences.map((pc) => {
-//                   const year = pc.start_date
-//                     ? new Date(pc.start_date).getFullYear()
-//                     : pc.end_date
-//                     ? new Date(pc.end_date).getFullYear()
-//                     : '';
-//                   const dateSummary = pc.start_date
-//                     ? new Date(pc.start_date).toLocaleDateString('en-US', {
-//                         month: 'long',
-//                         day: 'numeric',
-//                         year: 'numeric'
-//                       })
+//                   const startD = safeParseDate(pc.start_date);
+//                   const endD = safeParseDate(pc.end_date);
+//                   const year = startD ? startD.getFullYear() : endD ? endD.getFullYear() : '';
+//                   const dateSummary = startD
+//                     ? startD.toLocaleDateString('en-US', {
+//                       month: 'long',
+//                       day: 'numeric',
+//                       year: 'numeric'
+//                     })
 //                     : year || 'Concluded Symposium';
 //                   const venueLabel =
 //                     [pc.venue || pc.location, pc.city].filter(Boolean).join(', ') ||
@@ -1205,12 +1296,13 @@
 //       )}
 
 //       {/* =========================================================================
-//           MODERN MATHEMATICAL SYMPOSIUM PROCEEDINGS (ONLY FOR ACTIVE / UPCOMING)
+//           A4 PRINT & PDF MONOGRAPH (HIDDEN ON SCREEN, ISOLATED IFRAME FOR CHROME)
 //           ========================================================================= */}
 //       {activeConferences.length > 0 && conferenceInfo && (
 //         <div
 //           id="academic-book-of-abstracts"
-//           className="hidden print:block font-sans text-slate-900 bg-white !m-0 !p-0"
+//           style={{ display: 'none' }}
+//           className="font-sans text-slate-900 bg-white !m-0 !p-0"
 //         >
 //           {/* FRONT COVER */}
 //           <div className="a4-cover">
@@ -1278,7 +1370,7 @@
 //                     የኢትዮጵያ ማቲማቲክስ ባለሙያዎች ማህበር
 //                   </span>
 //                   <span className="text-[8.5pt] font-black uppercase tracking-[0.14em] text-white block">
-//                     Ethiopian Mathematics Professionals Association
+//                     Ethiopian Mathematical Professionals Association
 //                   </span>
 //                   <span className="cert-mono text-[7pt] tracking-widest text-cyan-300 uppercase block">
 //                     EST. 1978 • ADDIS ABABA, ETHIOPIA
@@ -1295,7 +1387,7 @@
 //               </div>
 //             </div>
 
-//             {/* ROW 2: CENTER-LEFT EDITORIAL TITLE BLOCK */}
+//             {/* ROW 2: EDITORIAL TITLE BLOCK */}
 //             <div className="relative z-10 w-full space-y-5 pr-4">
 //               <div className="inline-block px-3.5 py-1.5 rounded-full bg-amber-400 text-[#081529] text-[7.8pt] font-black uppercase tracking-[0.22em]">
 //                 Official Program &amp; Book of Abstracts
@@ -1387,7 +1479,7 @@
 //                       Published By
 //                     </span>
 //                     <span className="text-[8.5pt] font-extrabold text-[#081529]">
-//                       Ethiopian Mathematics Professionals Association
+//                       Ethiopian Mathematical Professionals Association
 //                     </span>
 //                   </div>
 //                 </div>
@@ -1447,7 +1539,7 @@
 //             </div>
 
 //             <div className="relative z-10 border-t border-slate-300 pt-2.5 flex justify-between text-[7.5pt] cert-mono text-slate-500">
-//               <span>© {confYear} ETHIOPIAN MATHEMATICS PROFESSIONALS ASSOCIATION</span>
+//               <span>© {confYear} ETHIOPIAN MATHEMATICAL PROFESSIONALS ASSOCIATION</span>
 //               <span>ADDIS ABABA, ETHIOPIA</span>
 //             </div>
 //           </div>
@@ -1475,7 +1567,7 @@
 //                   የኢትዮጵያ ማቲማቲክስ ባለሙያዎች ማህበር
 //                 </span>
 //                 <p className="text-[9.5pt] font-black uppercase tracking-[0.18em] text-[#081529]">
-//                   Ethiopian Mathematics Professionals Association
+//                   Ethiopian Mathematical Professionals Association
 //                 </p>
 //                 <p className="text-[8pt] font-bold uppercase tracking-[0.16em] text-amber-700">
 //                   In Academic Partnership with {confHost}
@@ -1570,7 +1662,7 @@
 //                           Conference Sponsors &amp; Institutional Partners
 //                         </span>
 //                         <span className="cert-mono text-[8.5pt] font-bold text-slate-600 whitespace-nowrap shrink-0">
-//                           p. 02
+//                           Sec. 01
 //                         </span>
 //                       </div>
 //                       <div className="flex items-baseline justify-between gap-4 border-b border-slate-200 pb-1.5">
@@ -1579,16 +1671,16 @@
 //                           Executive, Scientific &amp; National Olympiad Committees
 //                         </span>
 //                         <span className="cert-mono text-[8.5pt] font-bold text-slate-600 whitespace-nowrap shrink-0">
-//                           p. 02
+//                           Sec. 02
 //                         </span>
 //                       </div>
 //                       <div className="flex items-baseline justify-between gap-4 border-b border-slate-200 pb-1.5">
 //                         <span className="flex-1">
 //                           <strong className="cert-mono text-amber-700 mr-2">03</strong>
-//                           Institutional &amp; Presidential Welcome Messages
+//                           Institutional, Presidential &amp; Chair Welcome Messages
 //                         </span>
 //                         <span className="cert-mono text-[8.5pt] font-bold text-slate-600 whitespace-nowrap shrink-0">
-//                           p. 03
+//                           Sec. 03
 //                         </span>
 //                       </div>
 //                     </div>
@@ -1602,10 +1694,10 @@
 //                       <div className="flex items-baseline justify-between gap-4 border-b border-slate-200 pb-1.5">
 //                         <span className="flex-1">
 //                           <strong className="cert-mono text-[#0284c7] mr-2">{scheduleSecNum}</strong>
-//                           Chronological Program Schedule &amp; Session Timetable
+//                           Chronological Program &amp; Parallel Session Timetable
 //                         </span>
 //                         <span className="cert-mono text-[8.5pt] font-bold text-slate-600 whitespace-nowrap shrink-0">
-//                           p. 04
+//                           Sec. {scheduleSecNum}
 //                         </span>
 //                       </div>
 
@@ -1618,7 +1710,7 @@
 //                             Keynote Addresses &amp; Plenary Lectures
 //                           </span>
 //                           <span className="cert-mono text-[8.5pt] font-bold text-slate-600 whitespace-nowrap shrink-0">
-//                             p. 05
+//                             Sec. {keynoteSecNum}
 //                           </span>
 //                         </div>
 //                       )}
@@ -1630,7 +1722,7 @@
 //                             Plenary Panel Discussions
 //                           </span>
 //                           <span className="cert-mono text-[8.5pt] font-bold text-slate-600 whitespace-nowrap shrink-0">
-//                             p. 05
+//                             Sec. {panelSecNum}
 //                           </span>
 //                         </div>
 //                       )}
@@ -1641,7 +1733,7 @@
 //                           Contributed Oral Presentations &amp; Peer-Reviewed Abstracts
 //                         </span>
 //                         <span className="cert-mono text-[8.5pt] font-bold text-slate-600 whitespace-nowrap shrink-0">
-//                           p. 05+
+//                           Sec. {papersSecNum}
 //                         </span>
 //                       </div>
 //                     </div>
@@ -1652,7 +1744,7 @@
 
 //             <div className="relative z-10 border-t border-slate-300 pt-2.5 flex justify-between text-[7.5pt] cert-mono text-slate-500">
 //               <span className="font-bold text-[#081529]">
-//                 ETHIOPIAN MATHEMATICS PROFESSIONALS ASSOCIATION
+//                 ETHIOPIAN MATHEMATICAL PROFESSIONALS ASSOCIATION
 //               </span>
 //               <span className="font-bold text-[#081529]">PAGE 01</span>
 //             </div>
@@ -1791,91 +1883,129 @@
 //             </div>
 //           </div>
 
-//           {/* PAGE 03: INSTITUTIONAL & PRESIDENTIAL WELCOME MESSAGES */}
-//           <div className="a4-sheet flex flex-col justify-between">
-//             <div className="pointer-events-none absolute inset-[5mm] border border-[#081529]/15" />
-
-//             <div className="relative z-10 space-y-3.5">
-//               <div className="flex items-baseline gap-3 border-b-2 border-[#081529] pb-2">
-//                 <span className="cert-mono text-[11pt] font-black text-amber-600">03</span>
-//                 <h2 className="text-[14pt] font-black uppercase tracking-tight text-[#081529]">
-//                   Institutional &amp; Presidential Welcome Messages
-//                 </h2>
+//           {/* SECTION 03: INSTITUTIONAL, PRESIDENTIAL & CHAIR WELCOME MESSAGES (AUTO-FLOWING) */}
+//           <div
+//             className="a4-flow-sheet space-y-5"
+//             style={{ pageBreakAfter: 'always', breakAfter: 'page' }}
+//           >
+//             <div className="space-y-5">
+//               <div className="flex items-end justify-between border-b-2 border-[#081529] pb-2">
+//                 <div className="flex items-baseline gap-3">
+//                   <span className="cert-mono text-[11pt] font-black text-amber-600">03</span>
+//                   <h2 className="text-[14pt] font-black uppercase tracking-tight text-[#081529]">
+//                     Institutional, Presidential &amp; Chair Welcome Messages
+//                   </h2>
+//                 </div>
+//                 <span className="cert-mono text-[7.5pt] font-bold text-slate-500">
+//                   {confAcronym} • {confYear}
+//                 </span>
 //               </div>
 
-//               <div className="grid grid-cols-2 gap-3 pt-1">
-//                 <div className="col-span-2 p-3 rounded-xl bg-white border border-slate-200 border-l-4 border-l-amber-500">
-//                   <div className="flex justify-between items-baseline">
-//                     <h3 className="text-[8.5pt] font-black uppercase tracking-wide text-[#081529]">
+//               <div className="space-y-4">
+//                 {/* 1. EMPA President */}
+//                 <div className="avoid-break p-4 rounded-xl bg-white border border-slate-200 border-l-4 border-l-amber-500 space-y-2">
+//                   <div className="flex justify-between items-baseline border-b border-slate-100 pb-1.5">
+//                     <h3 className="text-[9pt] font-black uppercase tracking-wide text-[#081529]">
 //                       EMPA President’s Welcome Address
 //                     </h3>
 //                     <span className="cert-mono text-[8pt] font-bold text-amber-700">
 //                       {cleanPresidentName}
 //                     </span>
 //                   </div>
-//                   <p className="cert-serif italic text-[9pt] text-slate-800 mt-1 leading-relaxed">
-//                     &ldquo;{welcomeMessages.empaPresident}&rdquo;
+//                   <p className="cert-serif text-[9.3pt] text-slate-800 leading-relaxed whitespace-pre-line text-justify">
+//                     {renderFormattedMessage(welcomeMessages.empaPresident)}
 //                   </p>
 //                 </div>
 
-//                 <div className="col-span-2 p-3 rounded-xl bg-white border border-slate-200 border-l-4 border-l-[#081529]">
-//                   <h3 className="text-[8.5pt] font-black uppercase tracking-wide text-[#081529]">
-//                     Host University President’s Message — {confHost}
-//                   </h3>
-//                   <p className="cert-serif italic text-[9pt] text-slate-800 mt-1 leading-relaxed">
-//                     &ldquo;{welcomeMessages.hostPresident}&rdquo;
+//                 {/* 2. Host University President */}
+//                 <div className="avoid-break p-4 rounded-xl bg-white border border-slate-200 border-l-4 border-l-[#081529] space-y-2">
+//                   <div className="flex justify-between items-baseline border-b border-slate-100 pb-1.5">
+//                     <h3 className="text-[9pt] font-black uppercase tracking-wide text-[#081529]">
+//                       Opening Speech by Host University President
+//                     </h3>
+//                     <span className="cert-mono text-[8pt] font-bold text-[#0284c7]">
+//                       {confHost}
+//                     </span>
+//                   </div>
+//                   <p className="cert-serif text-[9.3pt] text-slate-800 leading-relaxed whitespace-pre-line text-justify">
+//                     {renderFormattedMessage(welcomeMessages.hostPresident)}
 //                   </p>
 //                 </div>
 
-//                 <div className="p-2.5 rounded-xl bg-white border border-slate-200">
-//                   <h3 className="text-[8pt] font-bold text-[#081529]">
-//                     Host University Vice Presidents
-//                   </h3>
-//                   <p className="cert-serif italic text-[8.5pt] text-slate-700 mt-1 leading-relaxed">
-//                     &ldquo;{welcomeMessages.hostVp}&rdquo;
+//                 {/* 3. Host University Vice President */}
+//                 <div className="avoid-break p-4 rounded-xl bg-white border border-slate-200 border-l-4 border-l-cyan-600 space-y-2">
+//                   <div className="flex justify-between items-baseline border-b border-slate-100 pb-1.5">
+//                     <h3 className="text-[9pt] font-black uppercase tracking-wide text-[#081529]">
+//                       Message by Research &amp; Technology Transfer Vice President
+//                     </h3>
+//                     <span className="cert-mono text-[8pt] font-bold text-slate-600">
+//                       {confHost}
+//                     </span>
+//                   </div>
+//                   <p className="cert-serif text-[9.3pt] text-slate-800 leading-relaxed whitespace-pre-line text-justify">
+//                     {renderFormattedMessage(welcomeMessages.hostVp)}
 //                   </p>
 //                 </div>
 
-//                 <div className="p-2.5 rounded-xl bg-white border border-slate-200">
-//                   <h3 className="text-[8pt] font-bold text-[#081529]">
-//                     Dean, College of Natural &amp; Computational Sciences
-//                   </h3>
-//                   <p className="cert-serif italic text-[8.5pt] text-slate-700 mt-1 leading-relaxed">
-//                     &ldquo;{welcomeMessages.dean}&rdquo;
+//                 {/* 4. CNCS Dean */}
+//                 <div className="avoid-break p-4 rounded-xl bg-white border border-slate-200 border-l-4 border-l-emerald-600 space-y-2">
+//                   <div className="flex justify-between items-baseline border-b border-slate-100 pb-1.5">
+//                     <h3 className="text-[9pt] font-black uppercase tracking-wide text-[#081529]">
+//                       Message by Dean, College of Natural &amp; Computational Sciences
+//                     </h3>
+//                     <span className="cert-mono text-[8pt] font-bold text-emerald-700">
+//                       {confHost}
+//                     </span>
+//                   </div>
+//                   <p className="cert-serif text-[9.3pt] text-slate-800 leading-relaxed whitespace-pre-line text-justify">
+//                     {renderFormattedMessage(welcomeMessages.dean)}
 //                   </p>
 //                 </div>
 
-//                 <div className="p-2.5 rounded-xl bg-white border border-slate-200">
-//                   <h3 className="text-[8pt] font-bold text-[#081529]">
-//                     Head, Department of Mathematics — {confHost}
-//                   </h3>
-//                   <p className="cert-serif italic text-[8.5pt] text-slate-700 mt-1 leading-relaxed">
-//                     &ldquo;{welcomeMessages.deptHead}&rdquo;
+//                 {/* 5. Head, Department of Mathematics */}
+//                 <div className="avoid-break p-4 rounded-xl bg-white border border-slate-200 border-l-4 border-l-indigo-600 space-y-2">
+//                   <div className="flex justify-between items-baseline border-b border-slate-100 pb-1.5">
+//                     <h3 className="text-[9pt] font-black uppercase tracking-wide text-[#081529]">
+//                       Message by Head, Department of Mathematics
+//                     </h3>
+//                     <span className="cert-mono text-[8pt] font-bold text-indigo-700">
+//                       {confHost}
+//                     </span>
+//                   </div>
+//                   <p className="cert-serif text-[9.3pt] text-slate-800 leading-relaxed whitespace-pre-line text-justify">
+//                     {renderFormattedMessage(welcomeMessages.deptHead)}
 //                   </p>
 //                 </div>
 
-//                 <div className="p-2.5 rounded-xl bg-white border border-slate-200">
-//                   <h3 className="text-[8pt] font-bold text-[#081529]">
-//                     Conference &amp; Olympiad Coordinator
-//                   </h3>
-//                   <p className="cert-serif italic text-[8.5pt] text-slate-700 mt-1 leading-relaxed">
-//                     &ldquo;{welcomeMessages.coordinator}&rdquo;
+//                 {/* 6. Conference Chair & Coordinator */}
+//                 <div className="avoid-break p-4 rounded-xl bg-white border border-slate-200 border-l-4 border-l-amber-600 space-y-2">
+//                   <div className="flex justify-between items-baseline border-b border-slate-100 pb-1.5">
+//                     <h3 className="text-[9pt] font-black uppercase tracking-wide text-[#081529]">
+//                       Conference Chair &amp; Organizing Coordinator
+//                     </h3>
+//                     <span className="cert-mono text-[8pt] font-bold text-amber-700">
+//                       {cleanChairName}
+//                     </span>
+//                   </div>
+//                   <p className="cert-serif text-[9.3pt] text-slate-800 leading-relaxed whitespace-pre-line text-justify">
+//                     {renderFormattedMessage(welcomeMessages.coordinator)}
 //                   </p>
 //                 </div>
 //               </div>
 //             </div>
 
-//             <div className="relative z-10 border-t border-slate-300 pt-2.5 flex justify-between text-[7.5pt] cert-mono text-slate-500">
+//             <div className="border-t border-slate-300 pt-2.5 mt-4 flex justify-between text-[7.5pt] cert-mono text-slate-500">
 //               <span className="font-bold text-[#081529]">{confTitle.toUpperCase()}</span>
-//               <span className="font-bold text-[#081529]">PAGE 03</span>
+//               <span className="font-bold text-[#081529]">SECTION 03 • WELCOME ADDRESSES</span>
 //             </div>
 //           </div>
 
-//           {/* PAGE 04: CHRONOLOGICAL SCIENTIFIC TIMETABLE */}
-//           <div className="a4-sheet flex flex-col justify-between">
-//             <div className="pointer-events-none absolute inset-[5mm] border border-[#081529]/15" />
-
-//             <div className="relative z-10 space-y-3.5">
+//           {/* SECTION 04: CHRONOLOGICAL SCIENTIFIC TIMETABLE WITH 4 DEDICATED PARALLEL COLUMNS */}
+//           <div
+//             className="a4-flow-sheet space-y-4"
+//             style={{ pageBreakAfter: 'always', breakAfter: 'page' }}
+//           >
+//             <div className="space-y-4">
 //               <div className="flex items-end justify-between border-b-2 border-[#081529] pb-2">
 //                 <div className="flex items-baseline gap-3">
 //                   <span className="cert-mono text-[11pt] font-black text-[#0284c7]">
@@ -1891,7 +2021,7 @@
 //               </div>
 
 //               {importantUpdates && (
-//                 <div className="rounded-xl bg-amber-50 border border-amber-300 border-l-4 border-l-amber-500 p-3 text-[8.5pt] text-slate-800">
+//                 <div className="rounded-xl bg-amber-50 border border-amber-300 border-l-4 border-l-amber-500 p-3 text-[8.5pt] text-slate-800 avoid-break">
 //                   <span className="text-[7pt] font-black uppercase tracking-widest text-amber-800 block mb-0.5">
 //                     Important Symposium Notice
 //                   </span>
@@ -1900,15 +2030,15 @@
 //               )}
 
 //               {Object.entries(printGroupedByDate).map(([dateLabel, items]) => (
-//                 <div key={`print-toc-${dateLabel}`} className="space-y-1.5 pt-1">
+//                 <div key={`print-toc-${dateLabel}`} className="space-y-1.5 pt-1 avoid-break">
 //                   <div className="bg-[#081529] text-white px-3 py-1.5 text-[9pt] font-bold flex justify-between items-center rounded-t">
 //                     <span>{dateLabel}</span>
 //                     <span className="cert-mono text-amber-300 text-[7.5pt] uppercase">
-//                       {items.length} Sessions
+//                       {items.length} {items.length === 1 ? 'Session' : 'Sessions'}
 //                     </span>
 //                   </div>
 
-//                   {/* 🌟 4 DEDICATED COLUMNS FOR PARALLEL SESSIONS 🌟 */}
+//                   {/* 4 DEDICATED COLUMNS FOR PARALLEL SESSIONS */}
 //                   <table className="w-full text-left border-collapse text-[8.2pt] border border-slate-300 bg-white">
 //                     <thead className="border-b border-slate-300 uppercase cert-mono text-[6.8pt] text-slate-500 bg-slate-100">
 //                       <tr>
@@ -1919,46 +2049,49 @@
 //                       </tr>
 //                     </thead>
 //                     <tbody className="divide-y divide-slate-200">
-//                       {items.map((p) => (
-//                         <tr key={`print-row-${p.item_type || 'paper'}-${p.id}`}>
-//                           <td className="py-1.5 px-2 cert-mono font-bold text-[#081529] whitespace-nowrap align-top border-r border-slate-200">
-//                             {p.session_time
-//                               ? new Date(p.session_time).toLocaleTimeString([], {
+//                       {items.map((p) => {
+//                         const t = safeParseDate(p.session_time);
+//                         return (
+//                           <tr key={`print-row-${p.item_type || 'paper'}-${p.id}`}>
+//                             <td className="py-1.5 px-2 cert-mono font-bold text-[#081529] whitespace-nowrap align-top border-r border-slate-200">
+//                               {t
+//                                 ? t.toLocaleTimeString([], {
 //                                   hour: '2-digit',
 //                                   minute: '2-digit'
 //                                 })
-//                               : 'TBA'}
-//                           </td>
-//                           <td className="py-1.5 px-2 font-semibold text-slate-800 align-top border-r border-slate-200 bg-amber-50/30">
-//                             {p.room || 'Main Hall'}
-//                           </td>
-//                           <td className="py-1.5 px-2 font-bold text-[#0284c7] align-top border-r border-slate-200">
-//                             {p.track_name || p.presentation_type || 'General'}
-//                           </td>
-//                           <td className="py-1.5 px-2 align-top">
-//                             <span className="font-bold block text-slate-900 leading-snug">
-//                               <LatexRenderer content={cleanHtml(p.title)} />
-//                             </span>
-//                             <span className="cert-serif italic text-slate-600 text-[8pt]">
-//                               {p.presenter_name || p.authors_list}{' '}
-//                               {p.speaker_affiliation ? `(${p.speaker_affiliation})` : ''}
-//                             </span>
-//                           </td>
-//                         </tr>
-//                       ))}
+//                                 : 'TBA'}
+//                             </td>
+//                             <td className="py-1.5 px-2 font-semibold text-slate-800 align-top border-r border-slate-200 bg-amber-50/30">
+//                               {p.room || 'Main Hall'}
+//                             </td>
+//                             <td className="py-1.5 px-2 font-bold text-[#0284c7] align-top border-r border-slate-200">
+//                               {p.track_name || p.presentation_type || 'General'}
+//                             </td>
+//                             <td className="py-1.5 px-2 align-top">
+//                               <span className="font-bold block text-slate-900 leading-snug">
+//                                 <LatexRenderer content={cleanHtml(p.title)} />
+//                               </span>
+//                               <span className="cert-serif italic text-slate-600 text-[8pt]">
+//                                 {p.presenter_name || p.authors_list}{' '}
+//                                 {p.speaker_affiliation ? `(${p.speaker_affiliation})` : ''}
+//                               </span>
+//                             </td>
+//                           </tr>
+//                         );
+//                       })}
 //                     </tbody>
 //                   </table>
 //                 </div>
 //               ))}
 //             </div>
 
-//             <div className="relative z-10 border-t border-slate-300 pt-2.5 flex justify-between text-[7.5pt] cert-mono text-slate-500">
+//             <div className="border-t border-slate-300 pt-2.5 mt-4 flex justify-between text-[7.5pt] cert-mono text-slate-500">
 //               <span className="font-bold text-[#081529]">{confTitle.toUpperCase()}</span>
-//               <span className="font-bold text-[#081529]">PAGE 04</span>
+//               <span className="font-bold text-[#081529]">SECTION {scheduleSecNum} • TIMETABLE</span>
 //             </div>
 //           </div>
 
-//           {/* PAGE 05+: KEYNOTES & BOOK OF ABSTRACTS */}
+//           {/* SECTION 05+: KEYNOTES & BOOK OF ABSTRACTS */}
 //           <div className="a4-flow-sheet">
 //             <div className="space-y-6">
 //               {keynotes.length > 0 && (
@@ -1972,42 +2105,45 @@
 //                     </h2>
 //                   </div>
 
-//                   {keynotes.map((k, i) => (
-//                     <div
-//                       key={`keynote-${k.id}`}
-//                       className="avoid-break grid grid-cols-12 gap-4 p-4 rounded-xl bg-white border border-slate-200 border-l-4 border-l-amber-500"
-//                     >
-//                       <div className="col-span-3 border-r border-slate-200 pr-3 space-y-1 cert-mono text-[7.5pt]">
-//                         <span className="inline-block px-2 py-0.5 rounded bg-amber-400 text-[#081529] font-black">
-//                           KN-{String(i + 1).padStart(2, '0')}
-//                         </span>
-//                         <div className="text-slate-700 font-bold pt-1">
-//                           {k.session_time
-//                             ? new Date(k.session_time).toLocaleTimeString([], {
+//                   {keynotes.map((k, i) => {
+//                     const kt = safeParseDate(k.session_time);
+//                     return (
+//                       <div
+//                         key={`keynote-${k.id}`}
+//                         className="avoid-break grid grid-cols-12 gap-4 p-4 rounded-xl bg-white border border-slate-200 border-l-4 border-l-amber-500"
+//                       >
+//                         <div className="col-span-3 border-r border-slate-200 pr-3 space-y-1 cert-mono text-[7.5pt]">
+//                           <span className="inline-block px-2 py-0.5 rounded bg-amber-400 text-[#081529] font-black">
+//                             KN-{String(i + 1).padStart(2, '0')}
+//                           </span>
+//                           <div className="text-slate-700 font-bold pt-1">
+//                             {kt
+//                               ? kt.toLocaleTimeString([], {
 //                                 hour: '2-digit',
 //                                 minute: '2-digit'
 //                               })
-//                             : 'TBA'}
-//                         </div>
-//                         <div className="text-slate-500">{k.room || 'Main Hall'}</div>
-//                       </div>
-
-//                       <div className="col-span-9 space-y-1.5">
-//                         <h3 className="text-[10.5pt] font-extrabold text-[#081529] leading-snug">
-//                           <LatexRenderer content={cleanHtml(k.title)} />
-//                         </h3>
-//                         <p className="text-[8.5pt] font-bold text-amber-800">
-//                           {k.presenter_name}{' '}
-//                           {k.speaker_affiliation ? `— ${k.speaker_affiliation}` : ''}
-//                         </p>
-//                         {k.abstract && (
-//                           <div className="cert-serif text-[9.2pt] text-slate-700 leading-relaxed text-justify pt-1">
-//                             <LatexRenderer content={cleanHtml(k.abstract)} />
+//                               : 'TBA'}
 //                           </div>
-//                         )}
+//                           <div className="text-slate-500">{k.room || 'Main Hall'}</div>
+//                         </div>
+
+//                         <div className="col-span-9 space-y-1.5">
+//                           <h3 className="text-[10.5pt] font-extrabold text-[#081529] leading-snug">
+//                             <LatexRenderer content={cleanHtml(k.title)} />
+//                           </h3>
+//                           <p className="text-[8.5pt] font-bold text-amber-800">
+//                             {k.presenter_name}{' '}
+//                             {k.speaker_affiliation ? `— ${k.speaker_affiliation}` : ''}
+//                           </p>
+//                           {k.abstract && (
+//                             <div className="cert-serif text-[9.2pt] text-slate-700 leading-relaxed text-justify pt-1">
+//                               <LatexRenderer content={cleanHtml(k.abstract)} />
+//                             </div>
+//                           )}
+//                         </div>
 //                       </div>
-//                     </div>
-//                   ))}
+//                     );
+//                   })}
 //                 </div>
 //               )}
 
@@ -2055,53 +2191,56 @@
 //                   </h2>
 //                 </div>
 
-//                 {oralPapers.map((paper, idx) => (
-//                   <div
-//                     key={`oral-${paper.id}`}
-//                     className="avoid-break grid grid-cols-12 gap-4 p-3.5 rounded-xl bg-white border border-slate-200 border-l-4 border-l-amber-500"
-//                   >
-//                     <div className="col-span-3 border-r border-slate-200 pr-3 space-y-1 cert-mono text-[7.5pt]">
-//                       <span className="inline-block px-2 py-0.5 rounded bg-[#081529] text-amber-300 font-bold">
-//                         OP-{String(idx + 1).padStart(2, '0')}
-//                       </span>
-//                       <div className="text-slate-800 font-bold pt-1">
-//                         {paper.session_time
-//                           ? new Date(paper.session_time).toLocaleTimeString([], {
+//                 {oralPapers.map((paper, idx) => {
+//                   const pt = safeParseDate(paper.session_time);
+//                   return (
+//                     <div
+//                       key={`oral-${paper.id}`}
+//                       className="avoid-break grid grid-cols-12 gap-4 p-3.5 rounded-xl bg-white border border-slate-200 border-l-4 border-l-amber-500"
+//                     >
+//                       <div className="col-span-3 border-r border-slate-200 pr-3 space-y-1 cert-mono text-[7.5pt]">
+//                         <span className="inline-block px-2 py-0.5 rounded bg-[#081529] text-amber-300 font-bold">
+//                           OP-{String(idx + 1).padStart(2, '0')}
+//                         </span>
+//                         <div className="text-slate-800 font-bold pt-1">
+//                           {pt
+//                             ? pt.toLocaleTimeString([], {
 //                               hour: '2-digit',
 //                               minute: '2-digit'
 //                             })
-//                           : 'TBA'}
-//                       </div>
-//                       <div className="text-slate-500">{paper.room || 'Main Hall'}</div>
-//                       <div className="text-[#0284c7] font-bold pt-1 leading-tight">
-//                         {paper.track_name || 'General Mathematics'}
-//                       </div>
-//                       <div className="text-slate-400">
-//                         REF: CONF-{String(paper.id || 1000 + idx).padStart(4, '0')}
-//                       </div>
-//                     </div>
-
-//                     <div className="col-span-9 space-y-1.5">
-//                       <h4 className="text-[10.5pt] font-extrabold text-[#081529] leading-snug">
-//                         <LatexRenderer content={cleanHtml(paper.title)} />
-//                       </h4>
-//                       <p className="text-[8.5pt] font-semibold text-slate-700">
-//                         {paper.authors_list || paper.presenter_name}
-//                       </p>
-//                       {paper.abstract && (
-//                         <div className="cert-serif text-[9.2pt] text-slate-800 leading-[1.52] text-justify pt-1 border-t border-slate-100">
-//                           <LatexRenderer content={cleanHtml(paper.abstract)} />
+//                             : 'TBA'}
 //                         </div>
-//                       )}
+//                         <div className="text-slate-500">{paper.room || 'Main Hall'}</div>
+//                         <div className="text-[#0284c7] font-bold pt-1 leading-tight">
+//                           {paper.track_name || 'General Mathematics'}
+//                         </div>
+//                         <div className="text-slate-400">
+//                           REF: CONF-{String(paper.id || 1000 + idx).padStart(4, '0')}
+//                         </div>
+//                       </div>
+
+//                       <div className="col-span-9 space-y-1.5">
+//                         <h4 className="text-[10.5pt] font-extrabold text-[#081529] leading-snug">
+//                           <LatexRenderer content={cleanHtml(paper.title)} />
+//                         </h4>
+//                         <p className="text-[8.5pt] font-semibold text-slate-700">
+//                           {paper.authors_list || paper.presenter_name}
+//                         </p>
+//                         {paper.abstract && (
+//                           <div className="cert-serif text-[9.2pt] text-slate-800 leading-[1.52] text-justify pt-1 border-t border-slate-100">
+//                             <LatexRenderer content={cleanHtml(paper.abstract)} />
+//                           </div>
+//                         )}
+//                       </div>
 //                     </div>
-//                   </div>
-//                 ))}
+//                   );
+//                 })}
 //               </div>
 //             </div>
 
 //             <div className="pt-6 text-center text-[8pt] text-slate-500 border-t-2 border-[#081529] space-y-1 avoid-break">
 //               <p className="font-black uppercase tracking-[0.2em] text-[#081529]">
-//                 Ethiopian Mathematics Professionals Association (EMPA)
+//                 Ethiopian Mathematical Professionals Association (EMPA)
 //               </p>
 //               <p className="cert-mono">www.eth-math.org • conference@eth-math.org</p>
 //             </div>
@@ -2148,7 +2287,7 @@
 //                     የኢትዮጵያ ማቲማቲክስ ባለሙያዎች ማህበር
 //                   </span>
 //                   <span className="text-[8.5pt] font-black uppercase tracking-[0.16em] text-white block">
-//                     Ethiopian Mathematics Professionals Association
+//                     Ethiopian Mathematical Professionals Association
 //                   </span>
 //                 </div>
 //               </div>
@@ -2169,7 +2308,7 @@
 //                   Advancing Mathematical Sciences in Ethiopia Since 1978
 //                 </h2>
 //                 <p className="cert-serif text-[10pt] text-slate-300 leading-relaxed">
-//                   Founded in 1978, the Ethiopian Mathematics Professionals Association (EMPA) is
+//                   Founded in 1978, the Ethiopian Mathematical Professionals Association (EMPA) is
 //                   the premier national scholarly society dedicated to promoting mathematical
 //                   research, university-industry modeling, mathematics education, and the Ethiopian
 //                   National Mathematics Olympiad.
@@ -2280,6 +2419,11 @@
 
 // export default ConferenceScheduleView;
 
+
+
+
+
+
 // src/components/pages/conferences/ConferenceScheduleView.js
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
@@ -2310,7 +2454,15 @@ import CitationModal from './common/CitationModal';
 import { formatBilingualTime } from '../../../utils/ethiopianTimeHelper';
 
 const cleanHtml = (text) => (text ? text.replace(/<[^>]*>?/gm, '').trim() : '');
-const cleanRoleSuffix = (name) => (name ? name.replace(/\(.*?\)/g, '').trim() : '');
+
+const cleanRoleSuffix = (name) => {
+  if (!name) return '';
+  return name
+    .replace(/\(.*?\)/g, '')
+    .replace(/\b(Scientific Program Committee Chair|Program Committee Chair|Committee Chair|Program Chair|President|EMPA)\b/gi, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+};
 
 // Cross-browser safe date parser (prevents Invalid Date on Safari/iOS)
 const safeParseDate = (val) => {
@@ -2569,11 +2721,11 @@ const ConferenceScheduleView = ({ conferenceId, onBack }) => {
     const parsedDate = safeParseDate(curr.session_time);
     const dateKey = parsedDate
       ? parsedDate.toLocaleDateString('en-US', {
-        weekday: 'long',
-        month: 'long',
-        day: 'numeric',
-        year: 'numeric'
-      })
+          weekday: 'long',
+          month: 'long',
+          day: 'numeric',
+          year: 'numeric'
+        })
       : 'Program Sessions';
     if (!acc[dateKey]) acc[dateKey] = [];
     acc[dateKey].push(curr);
@@ -2584,11 +2736,11 @@ const ConferenceScheduleView = ({ conferenceId, onBack }) => {
     const parsedDate = safeParseDate(curr.session_time);
     const dateKey = parsedDate
       ? parsedDate.toLocaleDateString('en-US', {
-        weekday: 'long',
-        month: 'long',
-        day: 'numeric',
-        year: 'numeric'
-      })
+          weekday: 'long',
+          month: 'long',
+          day: 'numeric',
+          year: 'numeric'
+        })
       : 'Program Sessions';
     if (!acc[dateKey]) acc[dateKey] = [];
     acc[dateKey].push(curr);
@@ -2606,14 +2758,19 @@ const ConferenceScheduleView = ({ conferenceId, onBack }) => {
   const confTheme =
     conferenceInfo?.theme || 'Frontiers in Pure, Applied & Computational Mathematics';
 
-  // Clean Venue Resolution (Never duplicates or forces Addis Ababa)
+  // Clean Venue Resolution (Avoids "Wolkite, Ethiopia, Addis Ababa" duplication)
   const rawVenue = (conferenceInfo?.venue || conferenceInfo?.location || '').trim();
   const rawCity = (conferenceInfo?.city || '').trim();
   const confVenue = (() => {
     if (rawVenue && rawCity) {
-      return rawVenue.toLowerCase().includes(rawCity.toLowerCase())
-        ? rawVenue
-        : `${rawVenue}, ${rawCity}`;
+      if (
+        rawVenue.toLowerCase().includes(rawCity.toLowerCase()) ||
+        rawVenue.includes(',') ||
+        rawVenue.toLowerCase().includes('ethiopia')
+      ) {
+        return rawVenue;
+      }
+      return `${rawVenue}, ${rawCity}`;
     }
     return rawVenue || rawCity || 'Addis Ababa University';
   })();
@@ -2676,10 +2833,11 @@ const ConferenceScheduleView = ({ conferenceId, onBack }) => {
     }
     return (
       <div
-        className={`${sizeClass} rounded-2xl flex items-center justify-center text-[9pt] font-black shadow-md shrink-0 ${darkBg
+        className={`${sizeClass} rounded-2xl flex items-center justify-center text-[9pt] font-black shadow-md shrink-0 ${
+          darkBg
             ? 'bg-white/15 text-white border border-white/25'
             : 'bg-[#081529] text-white'
-          }`}
+        }`}
       >
         {hostInitials}
       </div>
@@ -2703,77 +2861,101 @@ const ConferenceScheduleView = ({ conferenceId, onBack }) => {
     'Ministry of Innovation & Technology (MInT) • African Mathematical Union (AMU) • International Centre for Theoretical Physics (ICTP)';
 
   const cleanPresidentName = cleanRoleSuffix(
-    conferenceInfo?.signatory_president_name || 'Prof. Berhanu Guta'
+    conferenceInfo?.signatory_president_name || 'Samuel Asefa Fufa (PhD)'
   );
   const cleanChairName = cleanRoleSuffix(
     conferenceInfo?.signatory_chair_name || 'Dr. Tilahun Abebe'
   );
 
+  // Welcome Messages: Uses DB values if set in Admin Dashboard, otherwise falls back cleanly to real Wolkite/EMPA texts
   const welcomeMessages = {
-    empaPresident: `Dear Colleagues and Students,
+    empaPresident:
+      conferenceInfo?.empa_president_message ||
+      `Dear Colleagues and Students,
 
 On behalf of the Ethiopian Mathematics Professionals’ Association (EMPA) and myself, I warmly congratulate the Department of Mathematics at Wolkite University on celebrating fifteen remarkable years of achievement.
 
-The Department is one of EMPA’s most valued partners and Olympiad centers. Through its proactive leadership—including hosting mathematics competitions and participating in our 8th and 9th Annual Conferences as well as the 2nd and 3rd National Mathematics Olympiads—it has consistently helped turn shared initiatives into reality. EMPA is especially proud that Wolkite University is co-organizing the 10th Annual Conference on Mathematics and Mathematics Education and the 4th Ethiopian National Mathematics Olympiad in 2019 E.C., placing the University at the heart of Ethiopia’s mathematical community. Thus, EMPA is deeply grateful to the University leadership and the Department for this commitment.
+The Department is one of EMPA’s most valued partners and Olympiad centers. Through its proactive leadership—including hosting mathematics competitions and participating in our 8th and 9th Annual Conferences as well as the 2nd and 3rd National Mathematics Olympiads—it has consistently helped turn shared initiatives into reality. EMPA is especially proud that Wolkite University is co-organizing the **10th Annual Conference on Mathematics and Mathematics Education** and the **4th Ethiopian National Mathematics Olympiad** in 2019 E.C., placing the University at the heart of Ethiopia’s mathematical community. Thus, EMPA is deeply grateful to the University leadership and the Department for this commitment.
 
 We value the Department’s ongoing dedication to advancing mathematics education, fostering rigorous scientific inquiry, and nurturing the next generation of mathematicians, educators, and innovators. As you look ahead, we encourage the Department to build on this strong foundation by deepening interdisciplinary research, embracing computational and emerging technologies, and expanding international partnerships. With sustained commitment, we are confident the Department is well positioned to become an internationally recognized center of excellence in mathematical research and technological advancement.
 
 With warm congratulations,
-Samuel Asefa Fufa (PhD)
+**Samuel Asefa Fufa (PhD)**
 President, Ethiopian Mathematics Professionals’ Association (EMPA)
 Addis Ababa, Ethiopia`,
 
-    hostPresident: `On behalf of Wolkite University and on my own behalf, I would like to extend a warm welcome and heartfelt gratitude to the Department of Mathematics, the Ethiopian Mathematics Professionals Association (EMPA), and the entire WKU community as we prepare to host the prestigious 25th International Conference on Mathematics and Mathematics Education alongside the 15th Ethiopian National Mathematics Olympiad, under the inspiring grand theme: “Mathematics Lights the Way.”
+    hostPresident:
+      conferenceInfo?.host_president_message ||
+      `On behalf of Wolkite University and on my own behalf, I would like to extend a warm welcome and heartfelt gratitude to the Department of Mathematics, the Ethiopian Mathematics Professionals Association (EMPA), and the entire WKU community as we prepare to host this prestigious gathering under the inspiring grand theme: *“Mathematics Lights the Way.”*
 
 Our university is proud to be one of the vibrant third-generation higher education institutions in Ethiopia, actively expanding both its undergraduate and postgraduate programs in regular and continuing education across various colleges and schools. Within the College of Natural and Computational Sciences, the Department of Mathematics stands as a foundational pillar essential to the advancement of modern science, engineering, data-driven technologies, and quantitative reasoning.
 
-This upcoming international gathering holds special significance for our institution, as it coincides with a historic milestone: Honoring 15 Years of Growth and Achievement of the Department of Mathematics at Wolkite University (2012–2027). Since its establishment in 2012, the department has grown remarkably. A cornerstone of this growth is the active implementation of its revised Outcome-Based Education curriculum, rolled out in the 2025/26 Academic Year, which equips our students with specialized, real-world skills in Applied Mathematics.
+This upcoming gathering holds special significance for our institution, as it coincides with a historic milestone: **Honoring 15 Years of Growth and Achievement of the Department of Mathematics at Wolkite University (2012–2027)**. Since its establishment in 2012, the department has grown remarkably. A cornerstone of this growth is the active implementation of its revised Outcome-Based Education curriculum, rolled out in the 2025/26 Academic Year, which equips our students with specialized, real-world skills in Applied Mathematics.
 
 International conferences and national olympiads provide invaluable platforms to reflect on scientific progress, encourage young mathematical talent, present groundbreaking research, and build collaborative bridges. In today's rapidly evolving world, mathematical science underpins every major technological and socio-economic breakthrough. Therefore, I am confident that the discussions generated during this grand event will illuminate solutions for national and global development demands.
 
 I extend my sincere appreciation to the CNCS Dean, the Head and staff of the Department of Mathematics, the organizing committees, and EMPA for their vital collaboration. I wish all participants, delegates, and young Olympiad competitors a fruitful, inspiring exchange of ideas and a pleasant stay at Wolkite University.
 
-— Abdelmuhsin Hassen Alajib (PhD)
+— **Abdelmuhsin Hassen Alajib (PhD)**
 President, Wolkite University`,
 
-    hostVp: `Dear Members of EMPA, Honored Guests, Fellow Scholars, and WKU Community,
+    hostVp:
+      conferenceInfo?.host_vp_message ||
+      `Dear Members of EMPA, Honored Guests, Fellow Scholars, and WKU Community,
 
-It is a deep personal and professional honor to welcome you to Wolkite University for the 25th International Conference on Mathematics and Mathematics Education and the 15th Ethiopian National Mathematics Olympiad, organized under the grand theme: “Mathematics Lights the Way.”
+It is a deep personal and professional honor to welcome you to Wolkite University for this Conference and the Ethiopian National Mathematics Olympiad, organized under the grand theme: *“Mathematics Lights the Way.”*
 
-As both a faculty member of the Department of Mathematics and an active member of EMPA, this gathering holds immense meaning for me. It marks a proud moment as we celebrate 15 Years of Growth and Achievement (2012–2027) of our department. Over the past decade and a half, our department has transitioned toward high-impact research. Following the rollout of our revised OBE curriculum in the 2025/26 Academic Year, our academic focus centers firmly on Applied Mathematics (Financial Mathematics, Optimization, and Computational Modeling) to address complex industrial, economic, and technological challenges.
+As both a faculty member of the Department of Mathematics and an active member of EMPA, this gathering holds immense meaning for me. It marks a proud moment as we celebrate **15 Years of Growth and Achievement (2012–2027)** of our department. Over the past decade and a half, our department has transitioned toward high-impact research. Following the rollout of our revised **OBE curriculum in the 2025/26 Academic Year**, our academic focus centers firmly on **Applied Mathematics (Financial Mathematics, Optimization, and Computational Modeling)** to address complex industrial, economic, and technological challenges.
 
 Professional platforms like EMPA, together with national olympiads, play a transformative role: inspiring early interest in STEM, advancing teaching methodologies, establishing modern computational research labs, and fostering collaborative research across borders. As our theme asserts, mathematics truly lights the path forward for sustainable technological advancement and scientific innovation.
 
 I extend my heartfelt gratitude to WKU management, the EMPA executive committee, the CNCS Dean, and the organizing committee for bringing this event to fruition. I wish researchers and Olympiad participants a fruitful and memorable experience.
 
-— Yohannes Gebru Aemro (PhD)
-Vice President, Research and Technology Transfer`,
+— **Yohannes Gebru Aemro (PhD)**
+Vice President for Research and Technology Transfer, Wolkite University`,
 
-    dean: `On behalf of the College of Natural and Computational Sciences (CNCS), it gives me great joy to welcome you all to Wolkite University for the 25th International Conference on Mathematics and Mathematics Education and the 15th Ethiopian National Mathematics Olympiad, held in collaboration with EMPA under the theme “Mathematics Lights the Way.”
+    dean:
+      conferenceInfo?.dean_message ||
+      `On behalf of the College of Natural and Computational Sciences (CNCS), it gives me great joy to welcome you all to Wolkite University, held in collaboration with **EMPA** under the theme *“Mathematics Lights the Way.”*
 
 The College of Natural and Computational Sciences was launched during Wolkite University’s establishment in 2012. Over the past 15 years (2012–2027), CNCS has expanded significantly, now encompassing seven active departments offering diverse undergraduate and postgraduate programs.
 
-As we celebrate 15 Years of Academic Growth of the Department of Mathematics, we celebrate one of our foundational pillars. The active implementation of the department’s revised Outcome-Based Education (OBE) curriculum, introduced in the 2025/26 Academic Year with a strong focus on Applied Mathematics (Financial Mathematics, Optimization, and Computational Modeling), demonstrates our commitment to delivering industry-relevant, practical scientific education.
+As we celebrate **15 Years of Academic Growth of the Department of Mathematics**, we celebrate one of our foundational pillars. The active implementation of the department’s revised **Outcome-Based Education (OBE) curriculum**, introduced in the 2025/26 Academic Year with a strong focus on **Applied Mathematics (Financial Mathematics, Optimization, and Computational Modeling)**, demonstrates our commitment to delivering industry-relevant, practical scientific education.
 
 I wish all researchers, delegates, and young Olympiad participants an engaging, inspiring exchange of mathematical knowledge.
 
-— Sebsib Muanenda (Assistant Professor)
+— **Sebsib Muanenda (Assistant Professor)**
 Dean, College of Natural and Computational Sciences, Wolkite University`,
 
-    deptHead: `Your Excellencies Wolkite University Officials, Executive Members of EMPA, CNCS Dean, Distinguished Guests, Olympiad Contestants, and Students,
+    deptHead:
+      conferenceInfo?.dept_head_message ||
+      `Your Excellencies Wolkite University Officials, Executive Members of EMPA, CNCS Dean, Distinguished Guests, Olympiad Contestants, and Students,
 
-On behalf of the Department of Mathematics, it is my absolute privilege to welcome you to the 25th International Conference on Mathematics and Mathematics Education and the 15th Ethiopian National Mathematics Olympiad, themed: “Mathematics Lights the Way.”
+On behalf of the Department of Mathematics, it is my absolute privilege to welcome you to Wolkite University under the theme: *“Mathematics Lights the Way.”*
 
-This event is the crown jewel of our 15th Anniversary Celebrations (2012–2027). Since launching in 2012 as a pioneer department, we have grown into a center of academic excellence. To meet modern developmental demands, we are currently implementing our revised Outcome-Based Education (OBE) curriculum, introduced in the 2025/26 Academic Year. This curriculum centers our focus on Applied Mathematics—specifically Financial Mathematics, Optimization, and Computational Modeling.
+This event is the crown jewel of our **15th Anniversary Celebrations (2012–2027)**. Since launching in 2012 as a pioneer department, we have grown into a center of academic excellence. To meet modern developmental demands, we are currently implementing our revised **Outcome-Based Education (OBE) curriculum**, introduced in the 2025/26 Academic Year. This curriculum centers our focus on **Applied Mathematics—specifically Financial Mathematics, Optimization, and Computational Modeling**.
 
 To support this practical curriculum, our department—with the strong backing of WKU leadership and the CNCS Dean’s Office—continues to expand its computational facilities, research labs, and academic partnerships.
 
-We are excited to host international scholars alongside Ethiopia’s brightest young mathematical minds competing in the 15th National Mathematics Olympiad. We look forward to engaging in rich scientific dialogues and building strong research collaborations with you all.
+We are excited to host international scholars alongside Ethiopia’s brightest young mathematical minds competing in the National Mathematics Olympiad. We look forward to engaging in rich scientific dialogues and building strong research collaborations with you all.
 
 Welcome to Wolkite University once again!
 
-— Yetneberk Kuma Feyissa (PhD)
-Head, Department of Mathematics, Wolkite University`
+— **Yetneberk Kuma Feyissa (PhD)**
+Head, Department of Mathematics, Wolkite University`,
+
+    coordinator:
+      conferenceInfo?.coordinator_message ||
+      `Dear Keynote Speakers, Peer Reviewers, Contributors, and Olympiad Contestants,
+
+As Chair of the Scientific Program Committee and Conference Coordinator, it is a distinct honor to welcome you to this landmark scientific assembly. Organizing both our national research conference and the Ethiopian National Mathematical Olympiad requires sustained coordination across universities, scientific referees, and institutional partners.
+
+All contributed manuscripts included in this monograph have undergone rigorous double-blind peer review across Pure Mathematics, Applied Modeling, Computational Science & AI, and Mathematics Education. We extend our profound appreciation to all reviewers, session chairs, and local organizers at **${confHost}** whose dedication ensured a seamless scholarly experience.
+
+Wishing everyone productive mathematical deliberations and lasting collaborations!
+
+— **${cleanChairName}**
+Chair, Scientific Program Committee & Conference Coordinator`
   };
 
   const importantUpdates = conferenceInfo?.important_updates?.trim() || '';
@@ -2784,27 +2966,28 @@ Head, Department of Mathematics, Wolkite University`
 
   const confDateRange = startDateParsed
     ? `${startDateParsed.toLocaleDateString('en-US', {
-      month: 'long',
-      day: 'numeric',
-      year: 'numeric'
-    })}${endDateParsed && conferenceInfo.end_date !== conferenceInfo.start_date
-      ? ` – ${endDateParsed.toLocaleDateString('en-US', {
         month: 'long',
         day: 'numeric',
         year: 'numeric'
-      })}`
-      : ''
-    }`
+      })}${
+        endDateParsed && conferenceInfo.end_date !== conferenceInfo.start_date
+          ? ` – ${endDateParsed.toLocaleDateString('en-US', {
+              month: 'long',
+              day: 'numeric',
+              year: 'numeric'
+            })}`
+          : ''
+      }`
     : `${confYear}`;
 
   const isLocalhost =
     window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
   const publicOrigin = isLocalhost ? 'https://www.eth-math.org' : window.location.origin;
 
-  const liveProceedingsUrl = `${publicOrigin}/conferences${selectedConfId ? `?conference=${selectedConfId}` : ''
-    }`;
+  const liveProceedingsUrl = `${publicOrigin}/conferences${
+    selectedConfId ? `?conference=${selectedConfId}` : ''
+  }`;
 
-  // Always render QR code so it works on both localhost testing and production
   const backCoverQrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&margin=4&color=081529&data=${encodeURIComponent(
     liveProceedingsUrl
   )}`;
@@ -2823,6 +3006,28 @@ Head, Department of Mathematics, Wolkite University`
   const panelSecNum = panels.length > 0 ? String(++sectionCounter).padStart(2, '0') : null;
   const papersSecNum = String(++sectionCounter).padStart(2, '0');
 
+  // Helper to render consistent Header & Footer on Welcome Message A4 Sheets
+  const renderSheetHeader = (sectionNum, sectionHeading, isContinuation = false) => (
+    <div className="relative z-10 flex items-end justify-between border-b-2 border-[#081529] pb-2">
+      <div className="flex items-baseline gap-3">
+        <span className="cert-mono text-[11pt] font-black text-amber-600">{sectionNum}</span>
+        <h2 className="text-[13pt] font-black uppercase tracking-tight text-[#081529]">
+          {sectionHeading} {isContinuation && <span className="text-[9pt] text-slate-400 font-bold ml-1">(Continued)</span>}
+        </h2>
+      </div>
+      <span className="cert-mono text-[7.5pt] font-bold text-slate-500 bg-slate-200/60 px-2 py-0.5 rounded">
+        {confAcronym} • {confYear}
+      </span>
+    </div>
+  );
+
+  const renderSheetFooter = (pageLabel) => (
+    <div className="relative z-10 border-t border-slate-300 pt-2.5 flex justify-between text-[7.5pt] cert-mono text-slate-500">
+      <span className="font-bold text-[#081529] truncate max-w-[140mm]">{confTitle.toUpperCase()}</span>
+      <span className="font-bold text-[#081529] shrink-0">{pageLabel}</span>
+    </div>
+  );
+
   // CHROME-SAFE ISOLATED IFRAME PRINT HANDLER (Prevents empty pages in Google Chrome)
   const handlePrint = () => {
     const bookNode = document.getElementById('academic-book-of-abstracts');
@@ -2838,7 +3043,6 @@ Head, Department of Mathematics, Wolkite University`
     const clonedBook = bookNode.cloneNode(true);
     clonedBook.style.display = 'block';
 
-    // Ensure every img inside the clone has an explicit absolute URL
     clonedBook.querySelectorAll('img').forEach((img) => {
       const srcAttr = img.getAttribute('src');
       if (srcAttr && srcAttr.startsWith('/')) {
@@ -2994,7 +3198,6 @@ Head, Department of Mathematics, Wolkite University`
     };
 
     iframe.onload = async () => {
-      // Wait for all images inside the iframe to load (2.5s max fallback)
       const iframeImgs = Array.from(doc.querySelectorAll('img'));
       await Promise.all(
         iframeImgs.map((img) => {
@@ -3021,31 +3224,6 @@ Head, Department of Mathematics, Wolkite University`
 
   return (
     <div className="space-y-6 font-sans">
-      <style
-        dangerouslySetInnerHTML={{
-          __html: `
-        @media print {
-          @page {
-            size: A4 portrait;
-            margin: 0mm !important;
-          }
-          body { margin: 0 !important; padding: 0 !important; }
-          .no-print { display: none !important; }
-          
-          .a4-page {
-            width: 210mm !important;
-            height: 297mm !important;
-            page-break-after: always !important;
-            break-after: page !important;
-            overflow: hidden !important;
-            position: relative !important;
-            box-sizing: border-box !important;
-          }
-        }
-      `
-        }}
-      />
-      
       {/* =========================================================================
           MODE A: ACTIVE OR UPCOMING CONFERENCE HERO HEADER
           ========================================================================= */}
@@ -3320,10 +3498,11 @@ Head, Department of Mathematics, Wolkite University`
                   return (
                     <div
                       key={`${item.item_type || 'paper'}-${item.id}`}
-                      className={`bg-white rounded-2xl border p-5 shadow-sm transition ${isKeynote
+                      className={`bg-white rounded-2xl border p-5 shadow-sm transition ${
+                        isKeynote
                           ? 'border-l-4 border-l-amber-500 border-amber-300 bg-gradient-to-r from-amber-50/40 to-white'
                           : 'border-l-4 border-l-[#081529] border-slate-200 hover:border-slate-300 hover:shadow-md'
-                        }`}
+                      }`}
                     >
                       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                         <div className="space-y-2 flex-grow">
@@ -3336,10 +3515,11 @@ Head, Department of Mathematics, Wolkite University`
                               {item.room || 'Main Hall'}
                             </span>
                             <span
-                              className={`text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-md border ${isKeynote
+                              className={`text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-md border ${
+                                isKeynote
                                   ? 'bg-amber-100 text-amber-900 border-amber-300'
                                   : 'bg-[#081529]/5 text-[#081529] border-[#081529]/15'
-                                }`}
+                              }`}
                             >
                               {item.presentation_type || 'Oral'}
                             </span>
@@ -3392,8 +3572,9 @@ Head, Department of Mathematics, Wolkite University`
                               <span>Abstract</span>
                               <ChevronDown
                                 size={14}
-                                className={`transform transition duration-200 ${isExpanded ? 'rotate-180' : ''
-                                  }`}
+                                className={`transform transition duration-200 ${
+                                  isExpanded ? 'rotate-180' : ''
+                                }`}
                               />
                             </button>
                           )}
@@ -3490,10 +3671,10 @@ Head, Department of Mathematics, Wolkite University`
                   const year = startD ? startD.getFullYear() : endD ? endD.getFullYear() : '';
                   const dateSummary = startD
                     ? startD.toLocaleDateString('en-US', {
-                      month: 'long',
-                      day: 'numeric',
-                      year: 'numeric'
-                    })
+                        month: 'long',
+                        day: 'numeric',
+                        year: 'numeric'
+                      })
                     : year || 'Concluded Symposium';
                   const venueLabel =
                     [pc.venue || pc.location, pc.city].filter(Boolean).join(', ') ||
@@ -3638,7 +3819,7 @@ Head, Department of Mathematics, Wolkite University`
                     የኢትዮጵያ ማቲማቲክስ ባለሙያዎች ማህበር
                   </span>
                   <span className="text-[8.5pt] font-black uppercase tracking-[0.14em] text-white block">
-                    Ethiopian Mathematical Professionals Association
+                    Ethiopian Mathematics Professionals Association
                   </span>
                   <span className="cert-mono text-[7pt] tracking-widest text-cyan-300 uppercase block">
                     EST. 1978 • ADDIS ABABA, ETHIOPIA
@@ -3747,7 +3928,7 @@ Head, Department of Mathematics, Wolkite University`
                       Published By
                     </span>
                     <span className="text-[8.5pt] font-extrabold text-[#081529]">
-                      Ethiopian Mathematical Professionals Association
+                      Ethiopian Mathematics Professionals Association
                     </span>
                   </div>
                 </div>
@@ -3801,13 +3982,13 @@ Head, Department of Mathematics, Wolkite University`
                 </strong>
                 All contributed oral presentations and plenary abstracts compiled in this volume have
                 undergone formal peer evaluation by the Scientific Program Sub-Committee of the
-                Ethiopian Mathematical Professionals Association. Responsibility for the mathematical
+                Ethiopian Mathematics Professionals Association. Responsibility for the mathematical
                 results and opinions expressed rests with the respective authors.
               </div>
             </div>
 
             <div className="relative z-10 border-t border-slate-300 pt-2.5 flex justify-between text-[7.5pt] cert-mono text-slate-500">
-              <span>© {confYear} ETHIOPIAN MATHEMATICAL PROFESSIONALS ASSOCIATION</span>
+              <span>© {confYear} ETHIOPIAN MATHEMATICS PROFESSIONALS ASSOCIATION</span>
               <span>ADDIS ABABA, ETHIOPIA</span>
             </div>
           </div>
@@ -3835,7 +4016,7 @@ Head, Department of Mathematics, Wolkite University`
                   የኢትዮጵያ ማቲማቲክስ ባለሙያዎች ማህበር
                 </span>
                 <p className="text-[9.5pt] font-black uppercase tracking-[0.18em] text-[#081529]">
-                  Ethiopian Mathematical Professionals Association
+                  Ethiopian Mathematics Professionals Association
                 </p>
                 <p className="text-[8pt] font-bold uppercase tracking-[0.16em] text-amber-700">
                   In Academic Partnership with {confHost}
@@ -3930,7 +4111,7 @@ Head, Department of Mathematics, Wolkite University`
                           Conference Sponsors &amp; Institutional Partners
                         </span>
                         <span className="cert-mono text-[8.5pt] font-bold text-slate-600 whitespace-nowrap shrink-0">
-                          Sec. 01
+                          p. 02
                         </span>
                       </div>
                       <div className="flex items-baseline justify-between gap-4 border-b border-slate-200 pb-1.5">
@@ -3939,7 +4120,7 @@ Head, Department of Mathematics, Wolkite University`
                           Executive, Scientific &amp; National Olympiad Committees
                         </span>
                         <span className="cert-mono text-[8.5pt] font-bold text-slate-600 whitespace-nowrap shrink-0">
-                          Sec. 02
+                          p. 02
                         </span>
                       </div>
                       <div className="flex items-baseline justify-between gap-4 border-b border-slate-200 pb-1.5">
@@ -3948,7 +4129,7 @@ Head, Department of Mathematics, Wolkite University`
                           Institutional, Presidential &amp; Chair Welcome Messages
                         </span>
                         <span className="cert-mono text-[8.5pt] font-bold text-slate-600 whitespace-nowrap shrink-0">
-                          Sec. 03
+                          pp. 03–06
                         </span>
                       </div>
                     </div>
@@ -3965,7 +4146,7 @@ Head, Department of Mathematics, Wolkite University`
                           Chronological Program &amp; Parallel Session Timetable
                         </span>
                         <span className="cert-mono text-[8.5pt] font-bold text-slate-600 whitespace-nowrap shrink-0">
-                          Sec. {scheduleSecNum}
+                          p. 07
                         </span>
                       </div>
 
@@ -3978,7 +4159,7 @@ Head, Department of Mathematics, Wolkite University`
                             Keynote Addresses &amp; Plenary Lectures
                           </span>
                           <span className="cert-mono text-[8.5pt] font-bold text-slate-600 whitespace-nowrap shrink-0">
-                            Sec. {keynoteSecNum}
+                            p. 08
                           </span>
                         </div>
                       )}
@@ -3990,7 +4171,7 @@ Head, Department of Mathematics, Wolkite University`
                             Plenary Panel Discussions
                           </span>
                           <span className="cert-mono text-[8.5pt] font-bold text-slate-600 whitespace-nowrap shrink-0">
-                            Sec. {panelSecNum}
+                            p. 08
                           </span>
                         </div>
                       )}
@@ -4001,7 +4182,7 @@ Head, Department of Mathematics, Wolkite University`
                           Contributed Oral Presentations &amp; Peer-Reviewed Abstracts
                         </span>
                         <span className="cert-mono text-[8.5pt] font-bold text-slate-600 whitespace-nowrap shrink-0">
-                          Sec. {papersSecNum}
+                          p. 08+
                         </span>
                       </div>
                     </div>
@@ -4012,7 +4193,7 @@ Head, Department of Mathematics, Wolkite University`
 
             <div className="relative z-10 border-t border-slate-300 pt-2.5 flex justify-between text-[7.5pt] cert-mono text-slate-500">
               <span className="font-bold text-[#081529]">
-                ETHIOPIAN MATHEMATICAL PROFESSIONALS ASSOCIATION
+                ETHIOPIAN MATHEMATICS PROFESSIONALS ASSOCIATION
               </span>
               <span className="font-bold text-[#081529]">PAGE 01</span>
             </div>
@@ -4151,129 +4332,180 @@ Head, Department of Mathematics, Wolkite University`
             </div>
           </div>
 
-          {/* SECTION 03: INSTITUTIONAL, PRESIDENTIAL & CHAIR WELCOME MESSAGES (AUTO-FLOWING) */}
-          <div
-            className="a4-flow-sheet space-y-5"
-            style={{ pageBreakAfter: 'always', breakAfter: 'page' }}
-          >
-            <div className="space-y-5">
-              <div className="flex items-end justify-between border-b-2 border-[#081529] pb-2">
-                <div className="flex items-baseline gap-3">
-                  <span className="cert-mono text-[11pt] font-black text-amber-600">03</span>
-                  <h2 className="text-[14pt] font-black uppercase tracking-tight text-[#081529]">
-                    Institutional, Presidential &amp; Chair Welcome Messages
-                  </h2>
+          {/* =========================================================================
+              SECTION 03: WELCOME MESSAGES (PROPERLY PAGINATED ACROSS PAGES 03–06)
+              ========================================================================= */}
+
+          {/* PAGE 03: EMPA PRESIDENT & CONFERENCE CHAIR */}
+          <div className="a4-sheet flex flex-col justify-between">
+            <div className="pointer-events-none absolute inset-[5mm] border border-[#081529]/15" />
+
+            <div className="relative z-10 space-y-4">
+              {renderSheetHeader('03', 'Institutional & Presidential Welcome Messages', false)}
+
+              {/* Card 1: EMPA President */}
+              <div className="p-4 rounded-xl bg-white border border-slate-200 border-l-4 border-l-amber-500 space-y-2 shadow-2xs">
+                <div className="flex justify-between items-baseline border-b border-slate-100 pb-1.5">
+                  <h3 className="text-[8.8pt] font-black uppercase tracking-wide text-[#081529]">
+                    EMPA President’s Welcome Address
+                  </h3>
+                  <span className="cert-mono text-[8pt] font-bold text-amber-700">
+                    {cleanPresidentName}
+                  </span>
                 </div>
-                <span className="cert-mono text-[7.5pt] font-bold text-slate-500">
-                  {confAcronym} • {confYear}
-                </span>
+                <p className="cert-serif text-[8.8pt] text-slate-800 leading-[1.46] whitespace-pre-line text-justify">
+                  {renderFormattedMessage(welcomeMessages.empaPresident)}
+                </p>
               </div>
 
-              <div className="space-y-4">
-                {/* 1. EMPA President */}
-                <div className="avoid-break p-4 rounded-xl bg-white border border-slate-200 border-l-4 border-l-amber-500 space-y-2">
-                  <div className="flex justify-between items-baseline border-b border-slate-100 pb-1.5">
-                    <h3 className="text-[9pt] font-black uppercase tracking-wide text-[#081529]">
-                      EMPA President’s Welcome Address
-                    </h3>
-                    <span className="cert-mono text-[8pt] font-bold text-amber-700">
-                      {cleanPresidentName}
-                    </span>
-                  </div>
-                  <p className="cert-serif text-[9.3pt] text-slate-800 leading-relaxed whitespace-pre-line text-justify">
-                    {renderFormattedMessage(welcomeMessages.empaPresident)}
-                  </p>
+              {/* Card 2: Conference Chair & Coordinator */}
+              <div className="p-4 rounded-xl bg-white border border-slate-200 border-l-4 border-l-[#0284c7] space-y-2 shadow-2xs">
+                <div className="flex justify-between items-baseline border-b border-slate-100 pb-1.5">
+                  <h3 className="text-[8.8pt] font-black uppercase tracking-wide text-[#081529]">
+                    Message from Scientific Program Chair &amp; Coordinator
+                  </h3>
+                  <span className="cert-mono text-[8pt] font-bold text-[#0284c7]">
+                    {cleanChairName}
+                  </span>
                 </div>
-
-                {/* 2. Host University President */}
-                <div className="avoid-break p-4 rounded-xl bg-white border border-slate-200 border-l-4 border-l-[#081529] space-y-2">
-                  <div className="flex justify-between items-baseline border-b border-slate-100 pb-1.5">
-                    <h3 className="text-[9pt] font-black uppercase tracking-wide text-[#081529]">
-                      Opening Speech by Host University President
-                    </h3>
-                    <span className="cert-mono text-[8pt] font-bold text-[#0284c7]">
-                      {confHost}
-                    </span>
-                  </div>
-                  <p className="cert-serif text-[9.3pt] text-slate-800 leading-relaxed whitespace-pre-line text-justify">
-                    {renderFormattedMessage(welcomeMessages.hostPresident)}
-                  </p>
-                </div>
-
-                {/* 3. Host University Vice President */}
-                <div className="avoid-break p-4 rounded-xl bg-white border border-slate-200 border-l-4 border-l-cyan-600 space-y-2">
-                  <div className="flex justify-between items-baseline border-b border-slate-100 pb-1.5">
-                    <h3 className="text-[9pt] font-black uppercase tracking-wide text-[#081529]">
-                      Message by Research &amp; Technology Transfer Vice President
-                    </h3>
-                    <span className="cert-mono text-[8pt] font-bold text-slate-600">
-                      {confHost}
-                    </span>
-                  </div>
-                  <p className="cert-serif text-[9.3pt] text-slate-800 leading-relaxed whitespace-pre-line text-justify">
-                    {renderFormattedMessage(welcomeMessages.hostVp)}
-                  </p>
-                </div>
-
-                {/* 4. CNCS Dean */}
-                <div className="avoid-break p-4 rounded-xl bg-white border border-slate-200 border-l-4 border-l-emerald-600 space-y-2">
-                  <div className="flex justify-between items-baseline border-b border-slate-100 pb-1.5">
-                    <h3 className="text-[9pt] font-black uppercase tracking-wide text-[#081529]">
-                      Message by Dean, College of Natural &amp; Computational Sciences
-                    </h3>
-                    <span className="cert-mono text-[8pt] font-bold text-emerald-700">
-                      {confHost}
-                    </span>
-                  </div>
-                  <p className="cert-serif text-[9.3pt] text-slate-800 leading-relaxed whitespace-pre-line text-justify">
-                    {renderFormattedMessage(welcomeMessages.dean)}
-                  </p>
-                </div>
-
-                {/* 5. Head, Department of Mathematics */}
-                <div className="avoid-break p-4 rounded-xl bg-white border border-slate-200 border-l-4 border-l-indigo-600 space-y-2">
-                  <div className="flex justify-between items-baseline border-b border-slate-100 pb-1.5">
-                    <h3 className="text-[9pt] font-black uppercase tracking-wide text-[#081529]">
-                      Message by Head, Department of Mathematics
-                    </h3>
-                    <span className="cert-mono text-[8pt] font-bold text-indigo-700">
-                      {confHost}
-                    </span>
-                  </div>
-                  <p className="cert-serif text-[9.3pt] text-slate-800 leading-relaxed whitespace-pre-line text-justify">
-                    {renderFormattedMessage(welcomeMessages.deptHead)}
-                  </p>
-                </div>
-
-                {/* 6. Conference Chair & Coordinator */}
-                <div className="avoid-break p-4 rounded-xl bg-white border border-slate-200 border-l-4 border-l-amber-600 space-y-2">
-                  <div className="flex justify-between items-baseline border-b border-slate-100 pb-1.5">
-                    <h3 className="text-[9pt] font-black uppercase tracking-wide text-[#081529]">
-                      Conference Chair &amp; Organizing Coordinator
-                    </h3>
-                    <span className="cert-mono text-[8pt] font-bold text-amber-700">
-                      {cleanChairName}
-                    </span>
-                  </div>
-                  <p className="cert-serif text-[9.3pt] text-slate-800 leading-relaxed whitespace-pre-line text-justify">
-                    {renderFormattedMessage(welcomeMessages.coordinator)}
-                  </p>
-                </div>
+                <p className="cert-serif text-[8.8pt] text-slate-800 leading-[1.46] whitespace-pre-line text-justify">
+                  {renderFormattedMessage(welcomeMessages.coordinator)}
+                </p>
               </div>
             </div>
 
-            <div className="border-t border-slate-300 pt-2.5 mt-4 flex justify-between text-[7.5pt] cert-mono text-slate-500">
-              <span className="font-bold text-[#081529]">{confTitle.toUpperCase()}</span>
-              <span className="font-bold text-[#081529]">SECTION 03 • WELCOME ADDRESSES</span>
-            </div>
+            {renderSheetFooter('PAGE 03')}
           </div>
 
-          {/* SECTION 04: CHRONOLOGICAL SCIENTIFIC TIMETABLE WITH 4 DEDICATED PARALLEL COLUMNS */}
-          <div
-            className="a4-flow-sheet space-y-4"
-            style={{ pageBreakAfter: 'always', breakAfter: 'page' }}
-          >
-            <div className="space-y-4">
+          {/* PAGE 04: HOST UNIVERSITY PRESIDENT + MILESTONE CALLOUT */}
+          <div className="a4-sheet flex flex-col justify-between">
+            <div className="pointer-events-none absolute inset-[5mm] border border-[#081529]/15" />
+
+            <div className="relative z-10 space-y-5">
+              {renderSheetHeader('03', 'Host University Opening Speech', true)}
+
+              {/* Card: Host University President */}
+              <div className="p-5 rounded-xl bg-white border border-slate-200 border-l-4 border-l-[#081529] space-y-2.5 shadow-2xs">
+                <div className="flex justify-between items-baseline border-b border-slate-100 pb-2">
+                  <h3 className="text-[9.5pt] font-black uppercase tracking-wide text-[#081529]">
+                    Opening Speech by Host University President
+                  </h3>
+                  <span className="cert-mono text-[8pt] font-bold text-[#0284c7]">
+                    {confHost}
+                  </span>
+                </div>
+                <p className="cert-serif text-[9.5pt] text-slate-800 leading-[1.55] whitespace-pre-line text-justify">
+                  {renderFormattedMessage(welcomeMessages.hostPresident)}
+                </p>
+              </div>
+
+              {/* Milestone Visual Highlight Box */}
+              <div className="rounded-xl bg-[#081529] text-white p-4 border-l-4 border-l-amber-400 flex items-center justify-between gap-4">
+                <div className="space-y-1">
+                  <span className="text-[7pt] font-black uppercase tracking-[0.2em] text-amber-300 block">
+                    Historic Institutional Milestone • 2012 – 2027
+                  </span>
+                  <p className="text-[9pt] font-bold text-white leading-snug">
+                    Celebrating 15 Years of Mathematical Excellence &amp; Outcome-Based Education (OBE) Innovation at {confHost}
+                  </p>
+                </div>
+                <span className="cert-mono text-[11pt] font-black text-amber-300 bg-white/10 px-3 py-1.5 rounded-lg border border-amber-400/30 shrink-0">
+                  15 YRS
+                </span>
+              </div>
+            </div>
+
+            {renderSheetFooter('PAGE 04')}
+          </div>
+
+          {/* PAGE 05: RESEARCH & TECH TRANSFER VP + CNCS DEAN */}
+          <div className="a4-sheet flex flex-col justify-between">
+            <div className="pointer-events-none absolute inset-[5mm] border border-[#081529]/15" />
+
+            <div className="relative z-10 space-y-4">
+              {renderSheetHeader('03', 'University Leadership & Academic Dean Messages', true)}
+
+              {/* Card: Research & Technology Transfer VP */}
+              <div className="p-4 rounded-xl bg-white border border-slate-200 border-l-4 border-l-cyan-600 space-y-2 shadow-2xs">
+                <div className="flex justify-between items-baseline border-b border-slate-100 pb-1.5">
+                  <h3 className="text-[8.8pt] font-black uppercase tracking-wide text-[#081529]">
+                    Message by Vice President for Research &amp; Technology Transfer
+                  </h3>
+                  <span className="cert-mono text-[8pt] font-bold text-slate-600">
+                    {confHost}
+                  </span>
+                </div>
+                <p className="cert-serif text-[8.8pt] text-slate-800 leading-[1.45] whitespace-pre-line text-justify">
+                  {renderFormattedMessage(welcomeMessages.hostVp)}
+                </p>
+              </div>
+
+              {/* Card: CNCS Dean */}
+              <div className="p-4 rounded-xl bg-white border border-slate-200 border-l-4 border-l-emerald-600 space-y-2 shadow-2xs">
+                <div className="flex justify-between items-baseline border-b border-slate-100 pb-1.5">
+                  <h3 className="text-[8.8pt] font-black uppercase tracking-wide text-[#081529]">
+                    Message by Dean, College of Natural &amp; Computational Sciences
+                  </h3>
+                  <span className="cert-mono text-[8pt] font-bold text-emerald-700">
+                    {confHost}
+                  </span>
+                </div>
+                <p className="cert-serif text-[8.8pt] text-slate-800 leading-[1.45] whitespace-pre-line text-justify">
+                  {renderFormattedMessage(welcomeMessages.dean)}
+                </p>
+              </div>
+            </div>
+
+            {renderSheetFooter('PAGE 05')}
+          </div>
+
+          {/* PAGE 06: HEAD OF MATHEMATICS DEPARTMENT + SYMPOSIUM LOGISTICS */}
+          <div className="a4-sheet flex flex-col justify-between">
+            <div className="pointer-events-none absolute inset-[5mm] border border-[#081529]/15" />
+
+            <div className="relative z-10 space-y-5">
+              {renderSheetHeader('03', 'Departmental Address & Symposium Guidelines', true)}
+
+              {/* Card: Head, Department of Mathematics */}
+              <div className="p-5 rounded-xl bg-white border border-slate-200 border-l-4 border-l-indigo-600 space-y-2.5 shadow-2xs">
+                <div className="flex justify-between items-baseline border-b border-slate-100 pb-1.5">
+                  <h3 className="text-[9.2pt] font-black uppercase tracking-wide text-[#081529]">
+                    Message by Head, Department of Mathematics
+                  </h3>
+                  <span className="cert-mono text-[8pt] font-bold text-indigo-700">
+                    {confHost}
+                  </span>
+                </div>
+                <p className="cert-serif text-[9.3pt] text-slate-800 leading-[1.52] whitespace-pre-line text-justify">
+                  {renderFormattedMessage(welcomeMessages.deptHead)}
+                </p>
+              </div>
+
+              {/* Symposium Hospitality & Proceedings Indexing Box */}
+              <div className="p-4 rounded-xl bg-slate-100/90 border border-slate-200 space-y-2">
+                <span className="text-[7.5pt] font-black uppercase tracking-widest text-[#081529] block">
+                  Delegate Information &amp; Proceedings Publication
+                </span>
+                <p className="cert-serif text-[8.8pt] text-slate-700 leading-relaxed">
+                  All accepted oral presenters receive an official A4 Certificate of Presentation with a
+                  verifiable digital key. Selected full manuscripts presented during the symposium are
+                  invited for fast-track peer review and publication in the{' '}
+                  <strong>Journal of the Ethiopian Mathematics Professionals Association (JEMPA)</strong>{' '}
+                  at <span className="cert-mono text-[8pt] text-[#0284c7]">www.eth-math.org/journals</span>.
+                </p>
+              </div>
+            </div>
+
+            {renderSheetFooter('PAGE 06')}
+          </div>
+
+          {/* =========================================================================
+              SECTION 04: CHRONOLOGICAL TIMETABLE WITH 4 DEDICATED PARALLEL COLUMNS
+              ========================================================================= */}
+          <div className="a4-sheet flex flex-col justify-between">
+            <div className="pointer-events-none absolute inset-[5mm] border border-[#081529]/15" />
+
+            <div className="relative z-10 space-y-3.5">
               <div className="flex items-end justify-between border-b-2 border-[#081529] pb-2">
                 <div className="flex items-baseline gap-3">
                   <span className="cert-mono text-[11pt] font-black text-[#0284c7]">
@@ -4289,7 +4521,7 @@ Head, Department of Mathematics, Wolkite University`
               </div>
 
               {importantUpdates && (
-                <div className="rounded-xl bg-amber-50 border border-amber-300 border-l-4 border-l-amber-500 p-3 text-[8.5pt] text-slate-800 avoid-break">
+                <div className="rounded-xl bg-amber-50 border border-amber-300 border-l-4 border-l-amber-500 p-3 text-[8.5pt] text-slate-800">
                   <span className="text-[7pt] font-black uppercase tracking-widest text-amber-800 block mb-0.5">
                     Important Symposium Notice
                   </span>
@@ -4297,7 +4529,7 @@ Head, Department of Mathematics, Wolkite University`
                 </div>
               )}
 
-              {Object.entries(printGroupedByDate).map(([dateLabel, items]) => (
+                            {Object.entries(printGroupedByDate).map(([dateLabel, items]) => (
                 <div key={`print-toc-${dateLabel}`} className="space-y-1.5 pt-1 avoid-break">
                   <div className="bg-[#081529] text-white px-3 py-1.5 text-[9pt] font-bold flex justify-between items-center rounded-t">
                     <span>{dateLabel}</span>
@@ -4508,7 +4740,7 @@ Head, Department of Mathematics, Wolkite University`
 
             <div className="pt-6 text-center text-[8pt] text-slate-500 border-t-2 border-[#081529] space-y-1 avoid-break">
               <p className="font-black uppercase tracking-[0.2em] text-[#081529]">
-                Ethiopian Mathematical Professionals Association (EMPA)
+                Ethiopian Mathematics Professionals Association (EMPA)
               </p>
               <p className="cert-mono">www.eth-math.org • conference@eth-math.org</p>
             </div>
@@ -4555,7 +4787,7 @@ Head, Department of Mathematics, Wolkite University`
                     የኢትዮጵያ ማቲማቲክስ ባለሙያዎች ማህበር
                   </span>
                   <span className="text-[8.5pt] font-black uppercase tracking-[0.16em] text-white block">
-                    Ethiopian Mathematical Professionals Association
+                    Ethiopian Mathematics Professionals Association
                   </span>
                 </div>
               </div>
@@ -4576,7 +4808,7 @@ Head, Department of Mathematics, Wolkite University`
                   Advancing Mathematical Sciences in Ethiopia Since 1978
                 </h2>
                 <p className="cert-serif text-[10pt] text-slate-300 leading-relaxed">
-                  Founded in 1978, the Ethiopian Mathematical Professionals Association (EMPA) is
+                  Founded in 1978, the Ethiopian Mathematics Professionals Association (EMPA) is
                   the premier national scholarly society dedicated to promoting mathematical
                   research, university-industry modeling, mathematics education, and the Ethiopian
                   National Mathematics Olympiad.
@@ -4686,3 +4918,4 @@ Head, Department of Mathematics, Wolkite University`
 };
 
 export default ConferenceScheduleView;
+
