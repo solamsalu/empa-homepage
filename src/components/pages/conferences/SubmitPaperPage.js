@@ -80,9 +80,10 @@ const SubmitPaperPage = () => {
       setLoadingEvents(true);
       try {
         // Fetch all submission windows from the backend
-        const subRes = await axios.get(`${API_BASE_URL}/submissions`, {
-          headers: authToken ? { Authorization: `Bearer ${authToken}` } : {}
-        });
+        // const subRes = await axios.get(`${API_BASE_URL}/submissions`, {
+        //   headers: authToken ? { Authorization: `Bearer ${authToken}` } : {}
+        // });
+        const subRes = await axios.get(`${API_BASE_URL}/conference-papers/public/events`);
         const allWindows = subRes.data.data || [];
         
         const nowMs = Date.now();
