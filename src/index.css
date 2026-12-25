@@ -5,6 +5,49 @@
 @tailwind components;
 @tailwind utilities;
 
+
+@layer components {
+  .enmo-scope       { @apply bg-enmo-bg text-slate-900 font-enmo-sans min-h-[70vh]; }
+  .enmo-container   { @apply max-w-[1200px] mx-auto px-4; }
+  .enmo-section     { @apply py-8 px-4; }
+  .enmo-num         { @apply tabular-nums; }
+  .enmo-mono        { @apply font-enmo-mono; }
+
+  .enmo-card        { @apply bg-white border border-enmo-border rounded-xl p-5 flex flex-col gap-2 shadow-sm; }
+  .enmo-btn         { @apply inline-flex items-center justify-center min-h-[44px] px-4 rounded-lg font-semibold text-sm border border-transparent cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed; }
+  .enmo-btn-primary { @apply bg-enmo-blue text-white hover:bg-enmo-blue-hover; }
+  .enmo-btn-gold    { @apply bg-enmo-gold text-enmo-navy hover:brightness-95; }
+  .enmo-btn-ghost   { @apply bg-white text-enmo-navy border-enmo-border hover:bg-slate-50; }
+
+  .enmo-pill           { @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold border capitalize; }
+  .enmo-pill-qualified { @apply bg-enmo-qualified-bg text-enmo-qualified-fg border-enmo-qualified-bd; }
+  .enmo-pill-pending   { @apply bg-enmo-pending-bg text-enmo-pending-fg border-enmo-pending-bd; }
+  .enmo-pill-neutral   { @apply bg-slate-100 text-enmo-muted border-enmo-border; }
+  .enmo-pill-navy      { @apply bg-enmo-navy text-white border-enmo-navy; }
+  .enmo-pill-gold      { @apply bg-amber-100 text-enmo-navy border-enmo-gold; }
+
+  .enmo-medal-gold   { @apply bg-enmo-medal-gold-bg text-enmo-medal-gold-fg border-enmo-medal-gold-bd; }
+  .enmo-medal-silver { @apply bg-enmo-medal-silver-bg text-enmo-medal-silver-fg border-enmo-medal-silver-bd; }
+  .enmo-medal-bronze { @apply bg-enmo-medal-bronze-bg text-enmo-medal-bronze-fg border-enmo-medal-bronze-bd; }
+  .enmo-medal-hm     { @apply bg-enmo-medal-hm-bg text-enmo-medal-hm-fg border-enmo-medal-hm-bd; }
+
+  .enmo-banner       { @apply mt-4 p-4 rounded-lg border flex flex-col gap-1.5 text-sm; }
+  .enmo-banner-teal  { @apply bg-enmo-qualified-bg border-enmo-qualified-bd text-enmo-qualified-fg; }
+  .enmo-banner-amber { @apply bg-enmo-pending-bg border-enmo-pending-bd text-enmo-pending-fg; }
+  .enmo-banner-red   { @apply bg-enmo-danger-bg border-enmo-danger-bd text-enmo-danger-fg; }
+
+  .enmo-modal-backdrop { @apply fixed inset-0 z-50 bg-enmo-navy/60 flex items-center justify-center p-4; }
+  .enmo-skip-link      { @apply sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:bg-enmo-navy focus:text-white focus:px-4 focus:py-3 focus:rounded-lg focus:font-bold; }
+  .enmo-no-print       { @apply print:hidden; }
+}
+
+@media print {
+  @page { size: A4 landscape; margin: 10mm; }
+  .enmo-cert-sheet {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
 /* 
   =============================================================
   --- THIS IS THE FIX ---

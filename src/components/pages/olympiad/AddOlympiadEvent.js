@@ -1,13 +1,13 @@
 import React, { useState, useRef, useContext } from 'react';
 import axios from 'axios';
-import { AuthContext } from '../../../context/AuthContext';
+import { useAuth } from './context/AuthContext';
 import { API_BASE_URL } from '../../../utils/constants';
 import ReactQuill from 'react-quill';
 import 'react-quill/dist/quill.snow.css';
 import PrimaryButton from '../../common/PrimaryButton';
 
 const AddOlympiadEvent = ({ onActionComplete }) => {
-    const { authToken } = useContext(AuthContext);
+    const { authToken } = useAuth();
 
     const [newEvent, setNewEvent] = useState({
         title: '',

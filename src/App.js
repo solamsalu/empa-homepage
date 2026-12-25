@@ -17,7 +17,9 @@ import MembershipPage from './components/pages/membership/MembershipPage.js';
 import ResourcesPage from './components/pages/ResourcesPage.js';
 import ContactPage from './components/pages/ContactPage.js';
 import JournalPage from './components/pages/JournalPage.js';
-import OlympiadPage from './components/pages/olympiad/OlympiadPage.js';
+// import OlympiadPage from './components/pages/olympiad/OlympiadPage.js';
+import OlympiadRoutes from './components/pages/olympiad/OlympiadRoutes';
+
 
 // --- Auth & User Pages ---
 import RegisterPage from './components/user/SignupPage.js';
@@ -178,7 +180,8 @@ const App = () => {
                     <Route path="contact" element={<ContactPage />} />
                     <Route path="privacy-policy" element={<PrivacyPolicyPage />} />
                     <Route path="terms-of-service" element={<TermsOfServicePage />} />
-                    <Route path="olympiad" element={<OlympiadPage />} />
+                    {/* <Route path="olympiad" element={<OlympiadPage />} /> */}
+                    <Route path="/olympiad/*" element={<OlympiadRoutes />} />
                     <Route path="journals" element={<JournalPage />} />
                     <Route path="journals/articles/:paperId" element={<ArticleDetailPage />} />
                     <Route path="journals/edition/:editionId" element={<JournalEditionDetailPage />} />

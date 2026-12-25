@@ -1,11 +1,11 @@
 import React, { useState, useRef, useContext } from 'react';
 import axios from 'axios';
-import { AuthContext } from '../../../context/AuthContext';
+import { useAuth } from './context/AuthContext';
 import { API_BASE_URL } from '../../../utils/constants';
 import PrimaryButton from '../../common/PrimaryButton';
 
 const AddOlympiadResource = ({ onActionComplete }) => {
-    const { authToken } = useContext(AuthContext);
+    const { authToken } = useAuth();
     const [newResource, setNewResource] = useState({ title: '', description: '', access_level: 'Free' });
     const [resourceFile, setResourceFile] = useState(null);
     const [error, setError] = useState('');
