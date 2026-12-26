@@ -1,114 +1,88 @@
+// import React from 'react';
+import { Target, Eye, Sparkles, Compass } from 'lucide-react';
 
-import React from 'react';
+const pillars = [
+  {
+    title: 'Our Mission',
+    text: 'To advance mathematical knowledge through research, empower educators with professional development, and inspire the next generation of Ethiopian mathematicians.',
+    Icon: Target,
+    iconCls: 'bg-blue-50 text-enmo-blue border-blue-100',
+    topBar: 'border-t-enmo-blue',
+  },
+  {
+    title: 'Our Vision',
+    text: 'To be a leading national professional association that ensures mathematics serves as a critical driver of scientific progress, education, and innovation.',
+    Icon: Eye,
+    iconCls: 'bg-purple-50 text-purple-700 border-purple-100',
+    topBar: 'border-t-purple-600',
+  },
+  {
+    title: 'Our Core Values',
+    text: 'We are guided by Excellence, Collaboration, Integrity, and Community Engagement in every research, educational, and olympiad initiative we undertake.',
+    Icon: Sparkles,
+    iconCls: 'bg-amber-50 text-enmo-gold-text border-amber-200',
+    topBar: 'border-t-enmo-gold',
+    chips: ['Excellence', 'Collaboration', 'Integrity', 'Community'],
+  },
+];
 
-const TargetIcon = () => (
-    <svg xmlns="http://www.w3.org/2000/svg" className="h-12 w-12 mx-auto text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-        <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-        <path strokeLinecap="round" strokeLinejoin="round" d="M21 12c0 4.97-4.03 9-9 9s-9-4.03-9-9 4.03-9 9-9 9 4.03 9 9z" />
-    </svg>
-);
-const EyeIcon = () => (
-    <svg xmlns="http://www.w3.org/2000/svg" className="h-12 w-12 mx-auto text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-        <path strokeLinecap="round" strokeLinejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
-        <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-    </svg>
-);
-const SparklesIcon = () => (
-    <svg xmlns="http://www.w3.org/2000/svg" className="h-12 w-12 mx-auto text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-        <path strokeLinecap="round" strokeLinejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456zM16.898 20.572L16.5 21.75l-.398-1.178a3.375 3.375 0 00-2.455-2.455L12.75 18l1.178-.398a3.375 3.375 0 002.455-2.455l.398-1.178.398 1.178a3.375 3.375 0 002.455 2.455l1.178.398-1.178.398a3.375 3.375 0 00-2.455 2.455z" />
-    </svg>
-);
-
-/**
- * A modern, professional, and comprehensive MissionSection component.
- * It uses a visually engaging layout with a background image, icons, and distinct cards
- * to clearly communicate the organization's purpose.
- */
 const MissionSection = () => {
-    // We define the content here for easy updating
-    const content = {
-        mainTitle: "Our Guiding Principles",
-        mainSubtitle: "EMPA is dedicated to promoting and enhancing the quality of mathematics, mathematics education, and research in Ethiopia.",
-        mission: {
-            title: "Our Mission",
-            text: "To advance mathematical knowledge through research, support educators with professional development, and inspire the next generation of mathematicians.",
-            icon: <TargetIcon />
-        },
-        vision: {
-            title: "Our Vision",
-            text: "To be a leading professional association that ensures the value of mathematics as a critical driver of national progress and innovation.",
-            icon: <EyeIcon />
-        },
-        values: {
-            title: "Our Core Values",
-            text: "We are committed to Excellence, Collaboration, Integrity, and Community Engagement in all our endeavors.",
-            icon: <SparklesIcon />
-        }
-    };
+  return (
+    <section
+      id="mission-section"
+      className="relative bg-white py-20 sm:py-24 overflow-hidden"
+    >
+      {/* Subtle light corner accents */}
+      <div className="absolute -top-24 right-0 w-80 h-80 bg-blue-50 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute -bottom-24 left-0 w-72 h-72 bg-amber-50 rounded-full blur-3xl pointer-events-none" />
 
-    return (
-        <section 
-            id="mission-section" 
-            className="relative bg-gray-800 py-20 sm:py-28" // Changed background to dark for contrast
-        >
-            {/* Background Image with Overlay */}
-            <div className="absolute inset-0 overflow-hidden">
-                <img 
-                    src="/images/mission-background.jpg" // A relevant, high-quality background image
-                    alt="Abstract mathematical patterns" 
-                    className="w-full h-full object-cover opacity-10" 
-                />
-            </div>
-            
-            <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                {/* Main Header */}
-                <div className="text-center">
-                    <h2 className="text-3xl font-extrabold text-white sm:text-4xl">
-                        {content.mainTitle}
-                    </h2>
-                    <p className="mt-4 text-lg text-blue-200 max-w-3xl mx-auto">
-                        {content.mainSubtitle}
-                    </p>
+      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-14">
+        {/* Unified Flagship Centered Header */}
+        <div className="text-center max-w-2xl mx-auto space-y-2.5">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider text-enmo-gold-text bg-enmo-gold-soft border border-enmo-gold/30">
+            <Compass size={13} className="text-enmo-gold" />
+            Who We Are &amp; Purpose
+          </span>
+          <h2 className="text-3xl sm:text-4xl font-extrabold text-enmo-navy tracking-tight">
+            Our Guiding Principles
+          </h2>
+          <p className="text-base sm:text-lg text-slate-600 leading-relaxed">
+            EMPA is dedicated to promoting and enhancing the quality of mathematics, mathematics education, and research across Ethiopia.
+          </p>
+        </div>
+
+        {/* 3 Elevated Light Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-7 items-stretch">
+          {pillars.map(({ title, text, Icon, iconCls, topBar, chips }) => (
+            <article
+              key={title}
+              className={`bg-white border border-slate-200 border-t-4 ${topBar} rounded-2xl p-8 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col items-center text-center`}
+            >
+              <div className={`w-16 h-16 rounded-2xl border flex items-center justify-center mb-6 shadow-xs ${iconCls}`}>
+                <Icon className="w-8 h-8" />
+              </div>
+              <h3 className="text-xl font-extrabold text-enmo-navy">{title}</h3>
+              <p className="mt-3 text-sm sm:text-base text-slate-600 leading-relaxed">
+                {text}
+              </p>
+              {chips && (
+                <div className="mt-5 pt-4 border-t border-slate-100 w-full flex flex-wrap justify-center gap-1.5">
+                  {chips.map((c) => (
+                    <span
+                      key={c}
+                      className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-enmo-gold-soft text-enmo-gold-text border border-amber-200"
+                    >
+                      {c}
+                    </span>
+                  ))}
                 </div>
-
-                {/* Grid for Mission, Vision, and Values Cards */}
-                <div className="mt-20 grid grid-cols-1 md:grid-cols-3 gap-12">
-                    {/* Mission Card */}
-                    <div className="text-center bg-white/5 backdrop-blur-sm p-8 rounded-xl border border-white/10 shadow-lg transform hover:-translate-y-2 transition-transform duration-300">
-                        <div className="mx-auto flex items-center justify-center h-20 w-20 rounded-full bg-blue-600">
-                            {content.mission.icon}
-                        </div>
-                        <h3 className="mt-6 text-xl font-bold text-white">{content.mission.title}</h3>
-                        <p className="mt-2 text-base text-blue-200">
-                            {content.mission.text}
-                        </p>
-                    </div>
-
-                    {/* Vision Card */}
-                    <div className="text-center bg-white/5 backdrop-blur-sm p-8 rounded-xl border border-white/10 shadow-lg transform hover:-translate-y-2 transition-transform duration-300">
-                        <div className="mx-auto flex items-center justify-center h-20 w-20 rounded-full bg-purple-600">
-                            {content.vision.icon}
-                        </div>
-                        <h3 className="mt-6 text-xl font-bold text-white">{content.vision.title}</h3>
-                        <p className="mt-2 text-base text-blue-200">
-                            {content.vision.text}
-                        </p>
-                    </div>
-                    
-                    {/* Values Card */}
-                    <div className="text-center bg-white/5 backdrop-blur-sm p-8 rounded-xl border border-white/10 shadow-lg transform hover:-translate-y-2 transition-transform duration-300">
-                        <div className="mx-auto flex items-center justify-center h-20 w-20 rounded-full bg-amber-500">
-                            {content.values.icon}
-                        </div>
-                        <h3 className="mt-6 text-xl font-bold text-white">{content.values.title}</h3>
-                        <p className="mt-2 text-base text-blue-200">
-                            {content.values.text}
-                        </p>
-                    </div>
-                </div>
-            </div>
-        </section>
-    );
+              )}
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
 };
 
 export default MissionSection;

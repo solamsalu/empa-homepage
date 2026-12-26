@@ -1,88 +1,117 @@
-
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import { BookOpen, ArrowRight, Sparkles } from 'lucide-react';
 import { API_BASE_URL } from '../../utils/constants';
 import JournalCover from '../common/JournalCover';
 import PrimaryButton from '../common/PrimaryButton';
-import { BookOpen } from 'lucide-react';
 
 const JournalSection = () => {
-    const [latestEdition, setLatestEdition] = useState(null);
-    const [loading, setLoading] = useState(true);
-    const navigate = useNavigate();
+  const [latestEdition, setLatestEdition] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const navigate = useNavigate();
 
-    useEffect(() => {
-        const fetchLatest = async () => {
-            try {
-                const response = await axios.get(`${API_BASE_URL}/journals`);
-                if (response.data.data && response.data.data.length > 0) {
-                    setLatestEdition(response.data.data[0]); 
-                }
-            } catch (error) {
-                console.error("Failed to fetch latest journal:", error);
-            } finally {
-                setLoading(false);
-            }
-        };
-        fetchLatest();
-    }, []);
+  useEffect(() => {
+    const fetchLatest = async () => {
+      try {
+        const response = await axios.get(`${API_BASE_URL}/journals`);
+        const list = response.data?.data || response.data;
+        if (Array.isArray(list) && list.length > 0) {
+          setLatestEdition(list[0]);
+        }
+      } catch (error) {
+        console.error('Failed to fetch latest journal:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchLatest();
+  }, []);
 
-    if (loading) return <div className="py-20 bg-white text-center animate-pulse">Loading latest publication...</div>;
-
-    if (!latestEdition) {
-        return (
-            <section className="bg-white py-20 text-center">
-                <p className="text-gray-500">Journal publications coming soon.</p>
-            </section>
-        );
-    }
-    
+  if (loading) {
     return (
-        <section className="bg-white py-20 sm:py-28 border-t border-gray-100">
-            <div className="max-w-7xl mx-auto px-4 grid md:grid-cols-2 gap-12 items-center">
-                {/* Visual Side */}
-                <div className="flex justify-center md:justify-end">
-                    <div 
-                        className="cursor-pointer transition-transform hover:scale-105 duration-300"
-                        onClick={() => navigate(`/journals/edition/${latestEdition.id}`)}
-                    >
-                        <JournalCover edition={latestEdition} />
-                    </div>
-                </div>
-
-                {/* Content Side */}
-                <div className="text-center md:text-left">
-                    <span className="text-blue-600 font-bold uppercase tracking-wider text-sm">New Release</span>
-                    <h2 className="text-4xl font-extrabold text-blue-900 mt-2">Latest Publication</h2>
-                    <h3 className="text-2xl font-semibold text-gray-700 mt-2">{latestEdition.title}</h3>
-                    <p className="mt-2 text-gray-500 font-medium">
-                        Volume {latestEdition.volume_number}, Issue {latestEdition.issue_number}
-                    </p>
-                    <p className="mt-4 text-lg text-gray-600 leading-relaxed">
-                        Explore the newest research and insights from the mathematical community in the latest issue of JEMPA. Download full papers or view the table of contents.
-                    </p>
-                    
-                    <div className="mt-8 flex flex-col sm:flex-row gap-4 justify-center md:justify-start">
-                        {/* Primary Action: Go to specific edition */}
-                        <PrimaryButton onClick={() => navigate(`/journals/edition/${latestEdition.id}`)}>
-                           <div className="flex items-center gap-2">
-                               <BookOpen size={20} /> Read Latest Issue
-                           </div>
-                        </PrimaryButton>
-
-                        {/* Secondary Action: Go to full archive */}
-                        <button 
-                            onClick={() => navigate('/journals')}
-                            className="px-6 py-3 text-blue-700 font-bold hover:bg-blue-50 rounded-lg transition-colors border border-blue-100"
-                        >
-                            View All Archive
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </section>
+      <section className="bg-white py-20 px-4 border-t border-slate-200">
+        <div className="max-w-6xl mx-auto h-80 rounded-3xl bg-slate-100 animate-pulse" />
+      </section>
     );
+  }
+
+  if (!latestEdition) {
+    return (
+      <section className="bg-white py-20 text-center border-t border-slate-200">
+        <p className="text-slate-500 text-sm">Journal publications coming soon.</p>
+      </section>
+    );
+  }
+
+  return (
+    <section className="bg-white py-20 sm:py-24 border-t border-slate-200 relative overflow-hidden">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+        {/* Unified Centered Header */}
+        <div className="text-center max-w-2xl mx-auto space-y-2.5">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider text-enmo-gold-text bg-enmo-gold-soft border border-enmo-gold/30">
+            <Sparkles size={13} className="text-enmo-gold" />
+            JEMPA &middot; New Release
+          </span>
+          <h2 className="text-3xl sm:text-4xl font-extrabold text-enmo-navy tracking-tight">
+            Latest Journal Publication
+          </h2>
+        </div>
+
+        {/* Framed Balanced Showcase Card (eliminates left-side blank gap!) */}
+        <div className="bg-gradient-to-br from-slate-50 via-white to-blue-50/40 border border-slate-200 rounded-3xl p-8 sm:p-12 shadow-sm">
+          <div className="grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            {/* Visual Side (5 cols, centered with soft glow) */}
+            <div className="lg:col-span-5 flex justify-center relative">
+              <div className="absolute inset-0 bg-enmo-blue/10 rounded-full blur-3xl scale-75 pointer-events-none" />
+              <div
+                className="relative cursor-pointer transition-transform hover:scale-105 hover:-translate-y-1 duration-300"
+                onClick={() => navigate(`/journals/edition/${latestEdition.id}`)}
+              >
+                <JournalCover edition={latestEdition} />
+              </div>
+            </div>
+
+            {/* Editorial Content Side (7 cols) */}
+            <div className="lg:col-span-7 text-center lg:text-left space-y-4">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-enmo-navy/5 border border-enmo-navy/10 text-enmo-navy font-enmo-mono text-xs font-bold">
+                Volume {latestEdition.volume_number} &middot; Issue {latestEdition.issue_number}
+              </div>
+
+              <h3 className="text-2xl sm:text-3xl font-extrabold text-enmo-navy leading-tight">
+                {latestEdition.title}
+              </h3>
+
+              <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-2xl mx-auto lg:mx-0">
+                Explore peer-reviewed mathematical research, theoretical breakthroughs, and applied studies in the newest volume of the Journal of the Ethiopian Mathematics Professionals Association (JEMPA).
+              </p>
+
+              <div className="pt-4 flex flex-col sm:flex-row gap-3.5 justify-center lg:justify-start">
+                <PrimaryButton
+                  onClick={() => navigate(`/journals/edition/${latestEdition.id}`)}
+                  className="shadow-lg shadow-blue-600/10 px-7 py-3.5 text-sm font-bold"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <BookOpen size={18} />
+                    Read Latest Issue
+                  </span>
+                </PrimaryButton>
+
+                <button
+                  type="button"
+                  onClick={() => navigate('/journals')}
+                  className="inline-flex items-center justify-center gap-2 min-h-[46px] px-6 py-3 rounded-xl border border-slate-300 bg-white text-enmo-navy font-bold text-sm hover:bg-slate-50 hover:border-enmo-blue transition"
+                >
+                  <span>Browse Full Archive</span>
+                  <ArrowRight size={15} />
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
 };
 
 export default JournalSection;

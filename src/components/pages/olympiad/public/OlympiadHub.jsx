@@ -29,10 +29,10 @@ const ROUND_STATUS_CLASS = {
 // Institutional Partners & Sponsors
 const INSTITUTIONAL_PARTNERS = [
   { name: 'Ministry of Education (MoE)', role: 'National Endorsement & Policy', type: 'Government', code: 'MoE' },
-  { name: 'Ethiopian Artificial Intelligence Institute (EAII)', role: 'STEM & Innovation Partner', type: 'Tech & Research', code: 'EAII' },
-  { name: 'Addis Ababa Science & Technology University (ASTU)', role: 'Technical Host Partner', type: 'Academic', code: 'ASTU' },
-  { name: 'Ethiopian Space Science & Technology Institute', role: 'Scientific Excellence Partner', type: 'Research', code: 'ESSTI' },
-  { name: 'Ethio Telecom', role: 'Digital Connectivity Partner', type: 'Corporate Sponsor', code: 'ET' },
+  { name: 'African Olympiad Academy (AOA)', role: 'STEM & Innovation Partner', type: 'Training & Research', code: 'AOA' },
+  { name: 'Wolkite University (WKU)', role: 'Technical Host Partner', type: 'Academic', code: 'WKU' },
+  // { name: 'Ethiopian Space Science & Technology Institute', role: 'Scientific Excellence Partner', type: 'Research', code: 'ESSTI' },
+  // { name: 'Ethio Telecom', role: 'Digital Connectivity Partner', type: 'Corporate Sponsor', code: 'ET' },
 ];
 
 const ALL_FAQS = [
@@ -316,6 +316,30 @@ export default function OlympiadHub() {
 
         </div>
       </section>
+
+      {/* HIGH-VISIBILITY PARTNERSHIP STRIP (Directly Below Hero for Funders & Sponsors) */}
+      <div className="bg-gradient-to-r from-[#0B2545] via-[#134074] to-[#0B2545] border-y border-enmo-gold/40">
+        <div className="max-w-7xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="w-9 h-9 rounded-xl bg-enmo-gold/20 border border-amber-300/40 text-amber-300 flex items-center justify-center shrink-0">
+              <Handshake className="w-4 h-4" />
+            </span>
+            <p className="text-xs sm:text-sm text-white leading-snug">
+              <strong className="text-amber-300 uppercase tracking-wider text-[11px] mr-2">
+                Call for Partnerships
+              </strong>
+              Empower Ethiopia&rsquo;s next math champions through awards, scholarships, or regional exam centers.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setPartnerModal(true)}
+            className="inline-flex items-center gap-1.5 min-h-[38px] px-4 rounded-xl bg-enmo-gold text-enmo-navy text-xs font-extrabold hover:brightness-95 shadow-md transition whitespace-nowrap"
+          >
+            Become a Partner / Sponsor <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
       
       {/* 2. ABOUT THE OLYMPIAD WITH BALANCED IMAGE & CHECKLIST */}
       <section className="max-w-7xl mx-auto px-4 py-16 space-y-16">
@@ -563,28 +587,6 @@ export default function OlympiadHub() {
                 </div>
               </div>
             ))}
-
-            {/* Strategic Partner Interactive Card */}
-            <div className="relative overflow-hidden bg-gradient-to-br from-enmo-navy via-slate-900 to-enmo-blue text-white rounded-2xl p-6 flex flex-col justify-between gap-4 shadow-xl border border-white/10 group">
-              <div className="space-y-2 relative z-10">
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-enmo-gold/20 text-amber-300 border border-amber-300/30 text-[11px] font-bold uppercase tracking-wider">
-                  <Handshake className="w-3.5 h-3.5" /> Call for Partnerships
-                </div>
-                <h3 className="text-xl font-bold text-white leading-tight">Empower Ethiopia&rsquo;s Next Math Champions</h3>
-                <p className="text-xs text-slate-200 leading-relaxed">
-                  Join EMPA in awarding scholarships, sponsoring medals, or hosting university exam hubs nationwide.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setPartnerModal(true)}
-                className="relative z-10 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-enmo-gold text-enmo-navy text-xs sm:text-sm font-bold hover:brightness-95 transition shadow-lg w-fit group-hover:translate-x-1 duration-200"
-              >
-                Become a Partner / Sponsor <ArrowRight className="w-4 h-4" />
-              </button>
-              {/* Background Decorative Circle */}
-              <div className="absolute -right-6 -bottom-6 w-32 h-32 rounded-full bg-white/5 pointer-events-none" />
-            </div>
           </div>
         </div>
       </section>

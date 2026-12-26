@@ -48,7 +48,7 @@ export default function OlympiadSubNav() {
   };
 
   return (
-    <nav className="sticky top-[64px] sm:top-[72px] z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm print:hidden" aria-label="Olympiad Navigation">
+    <nav className="relative z-20 bg-white border-b border-slate-200 shadow-sm print:hidden" aria-label="Olympiad Navigation">
         <div className="max-w-7xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1 overflow-x-auto pb-0.5 sm:pb-0">
           <NavLink end to="/olympiad" className={linkCls}>

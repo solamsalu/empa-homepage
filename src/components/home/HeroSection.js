@@ -13,38 +13,79 @@ const PrimaryButton = ({ children, onClick, className }) => <button onClick={onC
 
 // --- 1. CONSOLIDATED SLIDE CONFIGURATION ---
 // This makes it easy to add, remove, or reorder slides in one place.
+// const heroCarouselSlides = [
+//     {
+//         type: 'welcome',
+//         imageUrl: '/images/conference2.jpg', // A welcoming, professional image
+//         title: "Ethiopian Mathematics Professionals Association",
+//         subtitle: "Advancing Mathematical Sciences in Ethiopia",
+//         description: "Empowering our community through collaboration, research, and educational excellence. Join us in shaping the future.",
+//     },
+//     {
+//         type: 'activity',
+//         imageUrl: '/images/conference15.jpg',
+//         title: 'Annual Mathematics Conference',
+//         description: 'Join leading mathematicians for our flagship conference. Explore breakthroughs and network with peers.',
+//         buttonText: "Explore Events",
+//         buttonPath: '/events',
+//     },
+//     {
+//         type: 'activity',
+//         imageUrl: 'https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?q=80&w=2874&auto=format&fit=crop',
+//         title: 'JEMPA: The EMPA Journal',
+//         description: 'Explore cutting-edge research in our peer-reviewed journal. Now accepting submissions.',
+//         buttonText: "View Journals",
+//         buttonPath: '/journals',
+//     },
+//     {
+//         type: 'activity',
+//         imageUrl: '/images/olympiad1.jpg',
+//         title: 'National Mathematics Olympiad',
+//         description: 'We are proud to mentor the next generation of mathematical talent for national and international competitions.',
+//         buttonText: "Discover Olympiad",
+//         buttonPath: '/olympiad',
+//     },
+// ];
+
 const heroCarouselSlides = [
-    {
-        type: 'welcome',
-        imageUrl: '/images/conference2.jpg', // A welcoming, professional image
-        title: "Ethiopian Mathematics Professionals Association",
-        subtitle: "Advancing Mathematical Sciences in Ethiopia",
-        description: "Empowering our community through collaboration, research, and educational excellence. Join us in shaping the future.",
-    },
-    {
-        type: 'activity',
-        imageUrl: '/images/conference15.jpg',
-        title: 'Annual Mathematics Conference',
-        description: 'Join leading mathematicians for our flagship conference. Explore breakthroughs and network with peers.',
-        buttonText: "Explore Events",
-        buttonPath: '/events',
-    },
-    {
-        type: 'activity',
-        imageUrl: 'https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?q=80&w=2874&auto=format&fit=crop',
-        title: 'JEMPA: The EMPA Journal',
-        description: 'Explore cutting-edge research in our peer-reviewed journal. Now accepting submissions.',
-        buttonText: "View Journals",
-        buttonPath: '/journals',
-    },
-    {
-        type: 'activity',
-        imageUrl: '/images/olympiad1.jpg',
-        title: 'National Mathematics Olympiad',
-        description: 'We are proud to mentor the next generation of mathematical talent for national and international competitions.',
-        buttonText: "Discover Olympiad",
-        buttonPath: '/olympiad',
-    },
+  {
+    type: 'welcome',
+    imageUrl: '/images/conference2.jpg',
+    title: 'Ethiopian Mathematics Professionals Association',
+    subtitle: 'Advancing Mathematical Sciences in Ethiopia',
+    description:
+      'Empowering our community through collaboration, research, and educational excellence. Join us in shaping the future.',
+    buttonText: 'Become a Member',
+    buttonPath: '/register',
+  },
+  {
+    type: 'activity',
+    imageUrl: '/images/conference15.jpg',
+    title: 'Annual Mathematics Conference',
+    description:
+      'Join leading mathematicians for our flagship conference. Explore breakthroughs and network with peers.',
+    buttonText: 'Explore Conferences',
+    buttonPath: '/conferences',
+  },
+  {
+    type: 'activity',
+    imageUrl:
+      'https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?q=80&w=2874&auto=format&fit=crop',
+    title: 'JEMPA: The EMPA Journal',
+    description:
+      'Explore cutting-edge research in our peer-reviewed journal. Now accepting submissions.',
+    buttonText: 'View Journals',
+    buttonPath: '/journals',
+  },
+  {
+    type: 'activity',
+    imageUrl: '/images/olympiad1.jpg',
+    title: 'National Mathematics Olympiad',
+    description:
+      'We are proud to mentor the next generation of mathematical talent for national and international competitions.',
+    buttonText: 'Discover Olympiad',
+    buttonPath: '/olympiad',
+  },
 ];
 
 // --- 2. ANIMATION VARIANTS (Tweaked for professional feel) ---
