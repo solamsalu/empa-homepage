@@ -1,403 +1,282 @@
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useContext, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { AuthContext } from '../../../context/AuthContext';
+import { API_BASE_URL } from '../../../utils/constants';
+import { Trash2, PlusCircle, ChevronDown, Newspaper, Search } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import ConfirmModal from '../../common/ConfirmModal';
 import axios from 'axios';
-import { API_BASE_URL, STATIC_ASSETS_BASE_URL } from '../../../utils/constants';
-import ReactQuill from 'react-quill'; 
-import 'react-quill/dist/quill.snow.css'; 
-import {
-    PlusCircle, Trash2, Heading, FileText, Calendar, User, List, Image, CheckCircle, Send
-} from 'lucide-react';
+import AddNews from './AddNews';
+import NewsCard, { NewsCardSkeleton } from '../../common/NewsCard';
 
-const AddNews = ({ onNewsAdded }) => {
-    // State for main news inputs
-    const [title, setTitle] = useState('');
-    const [content, setContent] = useState(''); // content will now hold HTML from ReactQuill
-    const [date, setDate] = useState(''); // Date input for news publication
-    const [author, setAuthor] = useState('');
-    const [status, setStatus] = useState('Published'); // News status (Published/Draft)
+const NewsList = () => {
+  const navigate = useNavigate();
+  const { userRole, isAuthReady, authToken } = useContext(AuthContext);
+  const isAdmin = userRole === 'admin';
 
-    // State for multiple images, each with its file and an associated alt text/comment
-    const [images, setImages] = useState([{ file: null, altText: '' }]);
-    const [loading, setLoading] = useState(false);
-    const [submissionError, setSubmissionError] = useState('');
-    const [successMessage, setSuccessMessage] = useState('');
+  const [news, setNews] = useState([]);
+  const [query, setQuery] = useState('');
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemToDelete, setItemToDelete] = useState(null);
 
-    // Refs for file inputs to allow programmatic clearing
-    const fileInputRefs = useRef([]);
+  const regularPerPage = 6;
 
-    // --- ReactQuill Configurations ---
-    // Modules for the toolbar options
-    const quillModules = {
-        toolbar: [
-            [{ 'header': [1, 2, 3, 4, 5, 6, false] }], // Headers 1-6
-            [{ 'font': [] }], // Font family
-            [{ 'size': ['small', false, 'large', 'huge'] }], // Font size options
-            ['bold', 'italic', 'underline', 'strike', 'blockquote'], // Text styling
-            [{ 'list': 'ordered' }, { 'list': 'bullet' }], // Lists
-            [{ 'script': 'sub' }, { 'script': 'super' }], // Sub/super script
-            [{ 'indent': '-1' }, { 'indent': '+1' }], // Indentation
-            [{ 'direction': 'rtl' }], // Text direction
-            [{ 'color': [] }, { 'background': [] }], // Text color & background
-            [{ 'align': [] }], // Text alignment
-            ['link', 'image', 'video'], // Embeds
-            ['clean'] // Remove formatting
-        ],
+  useEffect(() => {
+    const fetchNews = async () => {
+      setIsLoading(true);
+      try {
+        const response = await axios.get(`${API_BASE_URL}/news`);
+        const data = response.data?.data || [];
+        setNews(Array.isArray(data) ? [...data].sort((a, b) => new Date(b.date) - new Date(a.date)) : []);
+      } catch (_) {
+        setErrorMessage('Error fetching news. Please try again later.');
+      } finally {
+        setIsLoading(false);
+      }
     };
 
-    // Formats for allowed HTML tags/styles
-    const quillFormats = [
-        'header', 'font', 'size',
-        'bold', 'italic', 'underline', 'strike', 'blockquote',
-        'list', 'bullet', 'indent', 'script', 'direction',
-        'link', 'image', 'video', 'color', 'background', 'align', 'clean'
-    ];
-    // --- End ReactQuill Configurations ---
+    if (isAuthReady) fetchNews();
+  }, [isAuthReady]);
 
-    // Effect to clear success/error messages after 5 seconds
-    useEffect(() => {
-        if (successMessage || submissionError) {
-            const timer = setTimeout(() => {
-                setSuccessMessage('');
-                setSubmissionError('');
-            }, 5000);
-            return () => clearTimeout(timer);
-        }
-    }, [successMessage, submissionError]);
+  const handleDeleteConfirmed = async () => {
+    if (!itemToDelete) return;
+    try {
+      await axios.delete(`${API_BASE_URL}/news/${itemToDelete.news_id}`, {
+        headers: { Authorization: `Bearer ${authToken}` },
+      });
+      setNews((prev) => prev.filter((item) => item.news_id !== itemToDelete.news_id));
+    } catch (error) {
+      setErrorMessage(error.response?.data?.message || 'Error deleting news item.');
+    } finally {
+      setItemToDelete(null);
+    }
+  };
 
-    /**
-     * Handles changes to the file input for a specific image.
-     * @param {number} index - The index of the image in the 'images' array.
-     * @param {Event} e - The change event from the file input.
-     */
-    const handleImageFileChange = (index, e) => {
-        const file = e.target.files[0];
-        const updatedImages = [...images];
-        updatedImages[index].file = file;
-        setImages(updatedImages);
-    };
-
-    /**
-     * Handles changes to the alt text input for a specific image.
-     * @param {number} index - The index of the image in the 'images' array.
-     * @param {Event} e - The change event from the text input.
-     */
-    const handleImageAltTextChange = (index, e) => {
-        const updatedImages = [...images];
-        updatedImages[index].altText = e.target.value;
-        setImages(updatedImages);
-    };
-
-    /**
-     * Adds a new empty image field to the form, allowing upload of another image.
-     */
-    const handleAddImageField = () => {
-        setImages([...images, { file: null, altText: '' }]);
-    };
-
-    /**
-     * Removes an image field from the form.
-     * @param {number} index - The index of the image field to remove.
-     */
-    const handleRemoveImageField = (index) => {
-        const updatedImages = images.filter((_, i) => i !== index);
-        setImages(updatedImages);
-        // Clear the corresponding file input if it exists
-        if (fileInputRefs.current[index]) {
-            fileInputRefs.current[index].value = '';
-        }
-    };
-
-    /**
-     * Handles the form submission to create a new news item.
-     * Sends multipart/form-data including text fields and file uploads (including rich text HTML content).
-     * @param {Event} e - The form submission event.
-     */
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-        setLoading(true);
-        setSubmissionError('');
-        setSuccessMessage('');
-
-        // Basic client-side validation
-        // Check for empty title, content (including Quill's empty states), date, and author
-        if (!title.trim() || !date || !author.trim() || !content.trim() || content === '<p><br></p>' || content === '<p></p>') {
-            setSubmissionError('Please fill in all required news details (Title, Content, Date, Author).');
-            setLoading(false);
-            return;
-        }
-
-        // Create FormData object to send text data and files
-        const formData = new FormData();
-        formData.append('title', title);
-        formData.append('content', content); // This is the HTML content from ReactQuill
-        formData.append('date', date);
-        formData.append('author', author);
-        formData.append('status', status);
-
-        // Append all valid images and their alt texts to the FormData
-        images.forEach((image, index) => {
-            if (image.file) {
-                formData.append(`images`, image.file); // Backend expects 'images' (array of files)
-                formData.append(`altTexts`, image.altText || ''); // Backend expects 'altTexts' (array of strings)
-            }
-        });
-
-        // Get authentication token from localStorage for authorization
-        const token = localStorage.getItem('token');
-        if (!token) {
-            setSubmissionError('Authentication required. Please log in as an administrator.');
-            setLoading(false);
-            return;
-        }
-
-        try {
-            // Send POST request to the backend API with multipart/form-data
-            const response = await axios.post(`${API_BASE_URL}/news`, formData, {
-                headers: {
-                    'Content-Type': 'multipart/form-data', // Essential for file uploads
-                    'Authorization': `Bearer ${token}` // Include JWT token for authentication
-                },
-            });
-
-            if (response.status === 201) { // Assuming 201 Created for successful news addition
-                setSuccessMessage('News added successfully!');
-                // Clear the form fields after successful submission
-                setTitle('');
-                setContent(''); // Clears Quill editor content
-                setDate('');
-                setAuthor('');
-                setStatus('Published');
-                setImages([{ file: null, altText: '' }]); // Reset to a single empty image field
-
-                // Clear all file inputs using their refs
-                fileInputRefs.current.forEach(ref => {
-                    if (ref) ref.value = '';
-                });
-                fileInputRefs.current = []; // Reset the refs array
-
-                // Call the callback to update the news list in the parent component
-                if (onNewsAdded) {
-                    onNewsAdded(response.data.newsItem); // Pass newly added news item data if available
-                }
-            } else {
-                // If status is not 201 but response indicates an issue
-                setSubmissionError(response.data.message || 'Failed to add news.');
-            }
-        } catch (err) {
-            console.error('Error adding news:', err);
-            if (err.response) {
-                // Server responded with an error status (e.g., 400, 401, 403, 500)
-                setSubmissionError(err.response.data.message || `Error: ${err.response.status} - ${err.response.statusText}`);
-            } else if (err.request) {
-                // Request was made but no response received (e.g., network error)
-                setSubmissionError('No response from server. Check network connection or API URL.');
-            } else {
-                // Something else happened in setting up the request
-                setSubmissionError(`An unexpected error occurred: ${err.message}`);
-            }
-        } finally {
-            setLoading(false); // Always stop loading, regardless of success or failure
-        }
-    };
-
-    return (
-        <div className="bg-white p-6 sm:p-8 rounded-lg shadow-xl border border-gray-200 font-sans">
-            <h3 className="text-3xl font-bold text-blue-900 mb-8 text-center leading-tight">Create New News Article</h3>
-
-            {/* Success message display */}
-            {successMessage && (
-                <div className="bg-green-100 border-l-4 border-green-500 text-green-700 p-4 rounded-lg relative mb-6 animate-fade-in" role="alert">
-                    <span className="block sm:inline">{successMessage}</span>
-                </div>
-            )}
-            {/* Error message display */}
-            {submissionError && (
-                <div className="bg-red-100 border-l-4 border-red-500 text-red-700 p-4 rounded-lg relative mb-6 animate-fade-in" role="alert">
-                    <span className="block sm:inline">{submissionError}</span>
-                </div>
-            )}
-
-            <form onSubmit={handleSubmit} className="space-y-8">
-                {/* News Details Section */}
-                <section className="p-6 bg-blue-50 rounded-xl shadow-md border border-blue-200">
-                    <h4 className="text-2xl font-bold text-blue-800 mb-6 flex items-center">
-                        <Heading className="w-7 h-7 mr-3 text-blue-600" /> News Details
-                    </h4>
-                    <div className="space-y-4">
-                        <div>
-                            <label htmlFor="newsTitle" className="block text-base font-semibold text-gray-700 mb-1">News Title <span className="text-red-500">*</span></label>
-                            <input
-                                type="text"
-                                id="newsTitle"
-                                className="w-full px-4 py-2.5 border border-gray-300 rounded-lg shadow-sm placeholder-gray-400
-                                focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 outline-none"
-                                value={title}
-                                onChange={(e) => setTitle(e.target.value)}
-                                placeholder="Enter news title here..."
-                                required
-                            />
-                        </div>
-                        <div>
-                            <label htmlFor="newsContent" className="block text-base font-semibold text-gray-700 mb-1">Content <span className="text-red-500">*</span></label>
-                            <div className="bg-white rounded-lg shadow-sm border border-gray-300 focus-within:ring-2 focus-within:ring-blue-500 focus-within:border-blue-500 transition-all duration-200">
-                                <ReactQuill
-                                    theme="snow" // "snow" theme for a full toolbar
-                                    value={content}
-                                    onChange={setContent}
-                                    modules={quillModules}
-                                    formats={quillFormats}
-                                    placeholder="Write your news content here..."
-                                    className="h-64 mb-10" // h-64 gives editor height, mb-10 prevents toolbar from being covered by next element
-                                />
-                            </div>
-                            {/* Validation message for content might appear below the Quill editor after its height */}
-                            {submissionError.includes('Content') && (
-                                <p className="mt-12 text-sm text-red-600">News content is required.</p>
-                            )}
-                        </div>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div>
-                                <label htmlFor="newsDate" className="block text-base font-semibold text-gray-700 mb-1">Publication Date <span className="text-red-500">*</span></label>
-                                <div className="relative">
-                                    <input
-                                        type="date"
-                                        id="newsDate"
-                                        className="w-full px-4 py-2.5 border border-gray-300 rounded-lg shadow-sm
-                                        focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 outline-none pr-10"
-                                        value={date}
-                                        onChange={(e) => setDate(e.target.value)}
-                                        required
-                                    />
-                                    <Calendar className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400" size={20} />
-                                </div>
-                            </div>
-                            <div>
-                                <label htmlFor="newsAuthor" className="block text-base font-semibold text-gray-700 mb-1">Author Name <span className="text-red-500">*</span></label>
-                                <div className="relative">
-                                    <input
-                                        type="text"
-                                        id="newsAuthor"
-                                        className="w-full px-4 py-2.5 border border-gray-300 rounded-lg shadow-sm placeholder-gray-400
-                                        focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 outline-none pl-10"
-                                        value={author}
-                                        onChange={(e) => setAuthor(e.target.value)}
-                                        placeholder="Author's name"
-                                        required
-                                    />
-                                    <User className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={20} />
-                                </div>
-                            </div>
-                        </div>
-                        <div>
-                            <label htmlFor="newsStatus" className="block text-base font-semibold text-gray-700 mb-1">Status</label>
-                            <div className="relative">
-                                <select
-                                    id="newsStatus"
-                                    className="w-full px-4 py-2.5 border border-gray-300 rounded-lg shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 outline-none appearance-none pr-10"
-                                    value={status}
-                                    onChange={(e) => setStatus(e.target.value)}
-                                >
-                                    <option value="Published">Published</option>
-                                    <option value="Draft">Draft</option>
-                                </select>
-                                <List className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400" size={20} />
-                            </div>
-                        </div>
-                    </div>
-                </section>
-
-                {/* Dynamic Image Upload and Alt Text Fields */}
-                <section className="p-6 bg-purple-50 rounded-xl shadow-md border border-purple-200">
-                    <h4 className="text-2xl font-bold text-purple-800 mb-6 flex items-center">
-                        <Image className="w-7 h-7 mr-3 text-purple-600" /> News Images (Optional)
-                    </h4>
-                    <p className="text-gray-700 text-sm mb-4">
-                        Upload images (JPEG, PNG, GIF, WebP). Recommended dimensions: 800x450 pixels (16:9 aspect ratio) for optimal display.
-                    </p>
-                    <div className="space-y-5">
-                        {images.map((image, index) => (
-                            <div key={index} className="flex flex-col sm:flex-row items-center sm:space-x-4 space-y-4 sm:space-y-0 p-4 border border-purple-300 rounded-lg bg-white shadow-sm">
-                                <div className="flex-grow w-full sm:w-auto">
-                                    <label htmlFor={`imageFile-${index}`} className="block text-sm font-medium text-gray-700 mb-1">Image File {index + 1}</label>
-                                    <input
-                                        type="file"
-                                        id={`imageFile-${index}`}
-                                        accept="image/jpeg,image/png,image/gif,image/webp"
-                                        className="w-full text-gray-700 text-sm file:mr-4 file:py-2 file:px-4
-                                        file:rounded-md file:border-0 file:text-sm file:font-semibold
-                                        file:bg-blue-100 file:text-blue-700 hover:file:bg-blue-200
-                                        focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 cursor-pointer"
-                                        onChange={(e) => handleImageFileChange(index, e)}
-                                        ref={el => fileInputRefs.current[index] = el} // Assign ref
-                                    />
-                                    {image.file && (
-                                        <p className="mt-2 text-sm text-gray-600 flex items-center">
-                                            <CheckCircle className="w-4 h-4 mr-1 text-green-500" /> Selected: <span className="font-medium ml-1">{image.file.name}</span>
-                                        </p>
-                                    )}
-                                </div>
-                                <div className="flex-grow w-full sm:w-auto">
-                                    <label htmlFor={`imageAltText-${index}`} className="block text-sm font-medium text-gray-700 mb-1">Image Alt Text (for accessibility)</label>
-                                    <input
-                                        type="text"
-                                        id={`imageAltText-${index}`}
-                                        placeholder="Descriptive text for the image"
-                                        value={image.altText}
-                                        onChange={(e) => handleImageAltTextChange(index, e)}
-                                        className="w-full px-4 py-2.5 border border-gray-300 rounded-lg shadow-sm placeholder-gray-400
-                                        focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-all duration-200 outline-none"
-                                    />
-                                </div>
-                                {/* Only show remove button if there's more than one image field */}
-                                {images.length > 1 && (
-                                    <button
-                                        type="button"
-                                        onClick={() => handleRemoveImageField(index)}
-                                        className="p-2 text-red-600 hover:text-red-800 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 rounded-md transition-colors duration-200 self-end sm:self-center flex-shrink-0"
-                                        aria-label="Remove image"
-                                    >
-                                        <Trash2 className="w-6 h-6" />
-                                    </button>
-                                )}
-                            </div>
-                        ))}
-                        <button
-                            type="button"
-                            onClick={handleAddImageField}
-                            className="inline-flex items-center justify-center px-5 py-2.5 border border-transparent text-base font-semibold rounded-lg text-blue-700 bg-blue-100 hover:bg-blue-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors duration-200 shadow-sm"
-                        >
-                            <PlusCircle className="w-5 h-5 mr-2" /> Add Another Image
-                        </button>
-                    </div>
-                </section>
-
-                {/* Submit Button */}
-                <button
-                    type="submit"
-                    className="w-full inline-flex items-center justify-center px-8 py-3 border border-transparent
-                    text-xl font-bold rounded-lg text-white bg-gradient-to-r from-blue-600 to-indigo-700
-                    hover:from-blue-700 hover:to-indigo-800 focus:outline-none focus:ring-3 focus:ring-offset-2 focus:ring-blue-500
-                    transition-all duration-300 ease-in-out transform hover:-translate-y-0.5 hover:shadow-lg
-                    disabled:opacity-70 disabled:cursor-not-allowed shadow-xl"
-                    disabled={loading}
-                >
-                    {loading ? (
-                        <>
-                            <svg className="animate-spin -ml-1 mr-3 h-6 w-6 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                            </svg>
-                            Creating News...
-                        </>
-                    ) : (
-                        <>
-                            <Send className="w-6 h-6 mr-2" /> Create News
-                        </>
-                    )}
-                </button>
-            </form>
-        </div>
+  const filteredNews = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return news;
+    return news.filter(
+      (n) =>
+        (n.title || '').toLowerCase().includes(q) ||
+        (n.content || '').toLowerCase().includes(q) ||
+        (n.author || '').toLowerCase().includes(q)
     );
+  }, [news, query]);
+
+  const handleViewNewsDetail = (newsId) => navigate(`/news/${newsId}`);
+
+  // Fixed pagination math (no skipped articles!)
+  const featuredArticle = !query.trim() && currentPage === 1 && filteredNews.length > 0 ? filteredNews[0] : null;
+  const regularPool = !query.trim() && filteredNews.length > 1 ? filteredNews.slice(1) : filteredNews;
+  const indexOfLast = currentPage * regularPerPage;
+  const indexOfFirst = indexOfLast - regularPerPage;
+  const currentRegularNews = regularPool.slice(indexOfFirst, indexOfLast);
+  const totalPages = Math.max(1, Math.ceil(regularPool.length / regularPerPage));
+
+  const paginate = (pageNumber) => {
+    setCurrentPage(pageNumber);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  return (
+    <div className="space-y-8">
+      {/* Search Bar */}
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="relative flex-1 min-w-[240px] max-w-lg">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => { setQuery(e.target.value); setCurrentPage(1); }}
+            placeholder="Search news articles, interviews, or authors…"
+            className="w-full pl-10 pr-3 min-h-[44px] rounded-xl border-slate-300 text-sm focus:border-enmo-blue focus:ring-enmo-blue"
+          />
+        </div>
+        {!isLoading && (
+          <span className="text-xs font-semibold text-slate-500 enmo-num">
+            {filteredNews.length} article{filteredNews.length === 1 ? '' : 's'}
+          </span>
+        )}
+      </div>
+
+      {isLoading ? (
+        <div className="space-y-10">
+          <NewsCardSkeleton isFeatured />
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
+            {[0, 1, 2, 3, 4, 5].map((i) => <NewsCardSkeleton key={i} />)}
+          </div>
+        </div>
+      ) : errorMessage ? (
+        <div className="p-6 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-center font-medium">
+          {errorMessage}
+        </div>
+      ) : filteredNews.length === 0 ? (
+        <div className="bg-white border border-dashed border-slate-300 rounded-3xl p-12 text-center space-y-2">
+          <Newspaper className="w-10 h-10 text-slate-300 mx-auto" />
+          <p className="font-bold text-enmo-navy">No matching news articles found</p>
+          <p className="text-sm text-slate-500">Try a different search keyword.</p>
+        </div>
+      ) : (
+        <div className="space-y-12">
+          {/* Featured Story */}
+          {featuredArticle && (
+            <div className="relative space-y-3">
+              <div className="flex items-center gap-2 border-b border-slate-200 pb-2">
+                <span className="w-2.5 h-2.5 rounded-full bg-enmo-gold" />
+                <h2 className="text-xl font-extrabold text-enmo-navy">Featured Story</h2>
+              </div>
+              <NewsCard item={featuredArticle} onReadMore={() => handleViewNewsDetail(featuredArticle.news_id)} isFeatured />
+              {isAdmin && (
+                <button
+                  onClick={() => setItemToDelete(featuredArticle)}
+                  className="absolute top-14 right-3 p-2 bg-rose-600 hover:bg-rose-500 text-white rounded-full shadow-lg z-10"
+                  aria-label="Delete featured news"
+                >
+                  <Trash2 size={18} />
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* Regular Articles Grid */}
+          {currentRegularNews.length > 0 && (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
+              {currentRegularNews.map((item) => (
+                <div key={item.news_id} className="relative">
+                  <NewsCard item={item} onReadMore={() => handleViewNewsDetail(item.news_id)} />
+                  {isAdmin && (
+                    <button
+                      onClick={() => setItemToDelete(item)}
+                      className="absolute top-3 right-3 p-2 bg-rose-600 hover:bg-rose-500 text-white rounded-full shadow-lg z-10"
+                      aria-label={`Delete ${item.title}`}
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Pagination */}
+      {totalPages > 1 && !isLoading && (
+        <div className="flex flex-wrap justify-center items-center pt-4 gap-2">
+          <button
+            onClick={() => paginate(currentPage - 1)}
+            disabled={currentPage === 1}
+            className="min-h-[40px] px-4 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-enmo-navy hover:bg-slate-50 disabled:opacity-40"
+          >
+            &larr; Previous
+          </button>
+          {Array.from({ length: totalPages }, (_, i) => (
+            <button
+              key={i + 1}
+              onClick={() => paginate(i + 1)}
+              className={`min-h-[40px] min-w-[40px] px-3 rounded-xl text-sm font-bold transition ${
+                currentPage === i + 1
+                  ? 'bg-enmo-navy text-white shadow'
+                  : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-300'
+              }`}
+            >
+              {i + 1}
+            </button>
+          ))}
+          <button
+            onClick={() => paginate(currentPage + 1)}
+            disabled={currentPage === totalPages}
+            className="min-h-[40px] px-4 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-enmo-navy hover:bg-slate-50 disabled:opacity-40"
+          >
+            Next &rarr;
+          </button>
+        </div>
+      )}
+
+      {itemToDelete && (
+        <ConfirmModal
+          title="Confirm Deletion"
+          message={`Are you sure you want to delete "${itemToDelete.title}"?`}
+          onConfirm={handleDeleteConfirmed}
+          onCancel={() => setItemToDelete(null)}
+        />
+      )}
+    </div>
+  );
 };
 
-export default AddNews;
+const NewsPage = () => {
+  const { userRole, isAuthReady } = useContext(AuthContext);
+  const [updateTrigger, setUpdateTrigger] = useState(0);
+  const [isAddNewsVisible, setIsAddNewsVisible] = useState(false);
+
+  const handleNewsUpdate = () => {
+    setUpdateTrigger((prev) => prev + 1);
+    setIsAddNewsVisible(false);
+  };
+
+  return (
+    <div className="bg-slate-50 min-h-screen pb-16">
+      <section className="relative bg-gradient-to-br from-[#061528] via-enmo-navy to-[#0F2F57] py-16 sm:py-20 px-4 text-white text-center overflow-hidden">
+        <div
+          className="absolute inset-0 opacity-10 pointer-events-none"
+          style={{
+            backgroundImage: 'radial-gradient(circle at 1px 1px, rgba(255,255,255,0.28) 1px, transparent 0)',
+            backgroundSize: '28px 28px',
+          }}
+        />
+        <div className="max-w-4xl mx-auto z-10 relative space-y-3">
+          <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider text-amber-300 bg-enmo-gold/20 border border-amber-300/30">
+            <Newspaper className="w-3.5 h-3.5" /> Community Dispatches &amp; Press
+          </span>
+          <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight">News &amp; Updates</h1>
+          <p className="text-base sm:text-lg text-slate-300 max-w-2xl mx-auto">
+            Stay informed about EMPA research releases, leadership announcements, interviews, and nationwide events.
+          </p>
+        </div>
+      </section>
+
+      <div className="max-w-7xl mx-auto space-y-8 py-10 px-4 sm:px-6 lg:px-8">
+        {isAuthReady && userRole === 'admin' && (
+          <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+            <button
+              onClick={() => setIsAddNewsVisible((v) => !v)}
+              className="w-full px-6 py-4 flex justify-between items-center text-left text-lg font-extrabold text-enmo-navy hover:bg-slate-50 transition"
+            >
+              <span className="inline-flex items-center gap-2.5">
+                <PlusCircle className="h-6 w-6 text-enmo-gold" />
+                Add New News Article
+              </span>
+              <ChevronDown className={`h-5 w-5 text-slate-500 transition-transform ${isAddNewsVisible ? 'rotate-180' : ''}`} />
+            </button>
+            <AnimatePresence>
+              {isAddNewsVisible && (
+                <motion.div
+                  initial={{ height: 0, opacity: 0 }}
+                  animate={{ height: 'auto', opacity: 1 }}
+                  exit={{ height: 0, opacity: 0 }}
+                  className="overflow-hidden border-t border-slate-200"
+                >
+                  <div className="p-6">
+                    <AddNews onNewsAdded={handleNewsUpdate} />
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        )}
+
+        {isAuthReady ? (
+          <NewsList key={updateTrigger} />
+        ) : (
+          <div className="text-center py-20 text-slate-500 font-semibold">Initializing News Page…</div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default NewsPage;

@@ -121,9 +121,9 @@ const AssociateEditorDashboard = () => {
                         <h2 className="text-3xl font-black text-slate-900 tracking-tight uppercase">Associate Editor Workspace</h2>
                         <p className="text-slate-500 font-medium">Technical Review Oversight & Reviewer Management</p>
                     </div>
-                    <div className="text-[10px] font-black uppercase tracking-[0.2em] bg-indigo-50 text-indigo-600 px-4 py-2 rounded-xl border border-indigo-100 shadow-sm">
-                        Operator: {normalizedRole}
-                    </div>
+                    <div className="text-[10px] font-bold uppercase tracking-widest bg-enmo-gold/20 text-amber-800 border border-amber-300/40 px-3 py-1.5 rounded-xl shadow-xs">
+  Role: {normalizedRole}
+</div>
                 </div>
 
                 {/* Tab Navigation */}
@@ -424,7 +424,7 @@ const AssociateEditorDashboard = () => {
                                                                         email: rev.reviewer_email || rev.email || '',
                                                                         endpoint: `${API_BASE_URL}/journal-papers/reviews/${rev.id || rev.review_id}/contact`
                                                                     })}
-                                                                    className="px-2 py-0.5 bg-slate-50 hover:bg-indigo-50 text-indigo-600 border border-slate-200 hover:border-indigo-200 rounded-md text-[11px] font-bold transition-all flex items-center gap-1"
+                                                                    className="px-2 py-0.5 bg-slate-50 hover:bg-enmo-gold/20 text-amber-800 border border-slate-200 hover:border-indigo-200 rounded-md text-[11px] font-bold transition-all flex items-center gap-1"
                                                                 >
                                                                     <Mail size={11} />
                                                                     <span>Message</span>

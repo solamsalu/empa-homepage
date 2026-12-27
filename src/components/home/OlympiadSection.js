@@ -1,161 +1,7 @@
-
-// import React, { useState, useEffect } from 'react';
-// import { useNavigate } from 'react-router-dom';
-// import axios from 'axios';
-// import PrimaryButton from '../common/PrimaryButton';
-// import { ArrowRightIcon } from '../common/icons/ArrowRightIcon';
-// import { CalendarIcon } from '../common/icons/CalendarIcon';
-// import { LocationIcon } from '../common/icons/LocationIcon';
-// import { BookOpenIcon } from '../common/icons/BookOpenIcon';
-// import { API_BASE_URL, STATIC_ASSETS_BASE_URL } from '../../utils/constants';
-
-// // 1. IMPORT THE NEW, PROFESSIONAL IMAGE COMPONENT
-// import ImageContainer from '../common/ImageContainer';
-
-// /**
-//  * OlympiadSection Component
-//  * Displays a curated section on the homepage with the next upcoming event,
-//  * the most recent past event, and a static link to resources.
-//  */
-// const OlympiadSection = () => {
-//     const navigate = useNavigate();
-
-//     // State to hold the two specific events we want to display
-//     const [upcomingEvent, setUpcomingEvent] = useState(null);
-//     const [pastEvent, setPastEvent] = useState(null);
-//     const [errorMessage, setErrorMessage] = useState('');
-//     const [isLoading, setIsLoading] = useState(true);
-
-//     useEffect(() => {
-//         const fetchAndProcessEvents = async () => {
-//             setIsLoading(true);
-//             try {
-//                 const response = await axios.get(`${API_BASE_URL}/olympiad/events`);
-//                 const allEvents = response.data.data || [];
-
-//                 const now = new Date();
-//                 const upcoming = allEvents.filter(event => new Date(event.event_date) >= now);
-//                 const past = allEvents.filter(event => new Date(event.event_date) < now);
-
-//                 if (upcoming.length > 0) {
-//                     setUpcomingEvent(upcoming.sort((a, b) => new Date(a.event_date) - new Date(b.event_date))[0]);
-//                 }
-//                 if (past.length > 0) {
-//                     setPastEvent(past.sort((a, b) => new Date(b.event_date) - new Date(a.event_date))[0]);
-//                 }
-
-//             } catch (error) {
-//                 console.error('Failed to fetch Olympiad events for homepage:', error.response?.data || error.message);
-//                 setErrorMessage('Error loading latest Olympiad events.');
-//             } finally {
-//                 setIsLoading(false);
-//             }
-//         };
-
-//         fetchAndProcessEvents();
-//     }, []);
-
-//     const handleNavigateToOlympiadPage = () => {
-//         navigate('/olympiad');
-//     };
-
-//     // A reusable card component for displaying event info
-//     const EventCard = ({ event, type }) => (
-//         <div className="flex flex-col rounded-lg shadow-md hover:shadow-xl transition-shadow duration-300 ease-in-out overflow-hidden group">
-            
-//             {/* 2. USE THE IMAGECONTAINER FOR DYNAMIC EVENTS */}
-//             {event.image_url && (
-//                 <ImageContainer
-//                     src={`${STATIC_ASSETS_BASE_URL}${event.image_url}`}
-//                     alt={`Olympiad event: ${event.title}`}
-//                     // The default aspect ratio is 'aspect-video' (16:9), which is perfect.
-//                     // The component's internal styles handle object-fit and hover effects.
-//                 />
-//             )}
-
-//             <div className="flex-1 bg-white p-6 flex flex-col justify-between">
-//                 <div className="flex-1">
-//                     <p className={`text-sm font-medium ${type === 'upcoming' ? 'text-blue-600' : 'text-purple-600'}`}>
-//                         {type === 'upcoming' ? 'Next Upcoming Event' : 'Most Recent Past Event'}
-//                     </p>
-//                     <div onClick={handleNavigateToOlympiadPage} className="block mt-2 text-left cursor-pointer">
-//                         <p className="text-xl font-semibold text-gray-900 group-hover:text-blue-700 transition-colors">{event.title}</p>
-//                         <div className="mt-3 text-base text-gray-600 prose max-w-none line-clamp-3" dangerouslySetInnerHTML={{ __html: event.description }}></div>
-//                     </div>
-//                 </div>
-//                 <div className="mt-4 flex items-center text-sm text-gray-500">
-//                     <CalendarIcon className="w-4 h-4 mr-1.5" />
-//                     <span>{new Date(event.event_date).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</span>
-//                     {event.location && <><LocationIcon className="w-4 h-4 ml-4 mr-1.5" /><span>{event.location}</span></>}
-//                 </div>
-//             </div>
-//         </div>
-//     );
-
-//     return (
-//         <section id="olympiad-section" className="bg-gray-100 py-20 sm:py-28">
-//             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-//                 <div className="text-center">
-//                     <h2 className="text-3xl font-bold text-blue-900">National Mathematics Olympiad</h2>
-//                     <p className="mt-4 text-lg text-gray-600">Discover upcoming competitions, past results, and preparation resources.</p>
-//                 </div>
-
-//                 {/* Grid for the three cards */}
-//                 <div className="mt-16 grid gap-12 lg:grid-cols-3 lg:gap-x-8 lg:gap-y-12">
-//                     {/* Box 1: Upcoming Event */}
-//                     {isLoading ? (<div className="text-center p-6 bg-white rounded-lg shadow-md">Loading...</div>) 
-//                      : upcomingEvent ? (<EventCard event={upcomingEvent} type="upcoming" />) 
-//                      : (<div className="text-center p-6 bg-white rounded-lg shadow-md flex items-center justify-center">No upcoming event scheduled.</div>)
-//                     }
-
-//                     {/* Box 2: Past Event */}
-//                     {isLoading ? (<div className="text-center p-6 bg-white rounded-lg shadow-md">Loading...</div>) 
-//                      : pastEvent ? (<EventCard event={pastEvent} type="past" />) 
-//                      : (<div className="text-center p-6 bg-white rounded-lg shadow-md flex items-center justify-center">No past events found.</div>)
-//                     }
-
-//                     {/* Box 3: Static Resources Card */}
-//                     <div className="flex flex-col rounded-lg shadow-md hover:shadow-xl transition-shadow duration-300 ease-in-out overflow-hidden group">
-                        
-//                         {/* 3. USE THE IMAGECONTAINER FOR THE STATIC CARD */}
-//                         <ImageContainer 
-//                             src="/images/olympiad1.jpg" // A generic image for resources
-//                             alt="Students studying mathematics"
-//                         />
-
-//                         <div className="flex-1 bg-white p-6 flex flex-col justify-between">
-//                             <div className="flex-1">
-//                                 <p className="text-sm font-medium text-green-600">Preparation & Archives</p>
-//                                 <div onClick={handleNavigateToOlympiadPage} className="block mt-2 text-left cursor-pointer">
-//                                     <p className="text-xl font-semibold text-gray-900 group-hover:text-green-700 transition-colors">Preparation Resources</p>
-//                                     <p className="mt-3 text-base text-gray-600">Access past papers, practice problems, and recommended materials to prepare for the Olympiad.</p>
-//                                 </div>
-//                             </div>
-//                             <div className="mt-4 flex items-center text-sm text-gray-500">
-//                                 <BookOpenIcon className="w-4 h-4 mr-1.5" />
-//                                 <span>Past Papers & Study Guides</span>
-//                             </div>
-//                         </div>
-//                     </div>
-//                 </div>
-
-//                 {/* "See All Olympiads" button */}
-//                 <div className="text-center mt-16">
-//                     <PrimaryButton onClick={handleNavigateToOlympiadPage}>
-//                         Go to Full Olympiad Page <ArrowRightIcon />
-//                     </PrimaryButton>
-//                 </div>
-//             </div>
-//         </section>
-//     );
-// };
-
-// export default OlympiadSection;
-
-
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import { Trophy } from 'lucide-react';
 import PrimaryButton from '../common/PrimaryButton';
 import { ArrowRightIcon } from '../common/icons/ArrowRightIcon';
 import { CalendarIcon } from '../common/icons/CalendarIcon';
@@ -288,7 +134,12 @@ const OlympiadSection = () => {
   };
 
   const ActiveCycleCard = () => {
-    const isRegOpen = activeCycle?.status === 'registration_open';
+    const nowMs = Date.now();
+    const isRegOpen =
+      activeCycle?.status === 'registration_open' &&
+      (!activeCycle.registration_opens_at || nowMs >= new Date(activeCycle.registration_opens_at).getTime()) &&
+      (!activeCycle.registration_closes_at || nowMs <= new Date(activeCycle.registration_closes_at).getTime());
+
     return (
       <article
         onClick={() => navigate(isRegOpen ? '/olympiad/student/register' : '/olympiad/student/login')}
@@ -351,11 +202,12 @@ const OlympiadSection = () => {
   return (
     <section id="olympiad-section" className="bg-slate-50 py-20 sm:py-24 border-y border-slate-200">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center max-w-2xl mx-auto space-y-2">
-          <span className="text-xs font-bold uppercase tracking-wider text-enmo-gold-text">
+        <div className="text-center max-w-2xl mx-auto space-y-2.5">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider text-enmo-gold-text bg-enmo-gold-soft border border-enmo-gold/30">
+            <Trophy size={13} className="text-enmo-gold" />
             Youth Excellence Program
           </span>
-          <h2 className="text-3xl sm:text-4xl font-extrabold text-enmo-navy">
+          <h2 className="text-3xl sm:text-4xl font-extrabold text-enmo-navy tracking-tight">
             National Mathematics Olympiad
           </h2>
           <p className="text-base sm:text-lg text-slate-600">
@@ -373,7 +225,7 @@ const OlympiadSection = () => {
             <ActiveCycleCard />
           )}
 
-          {/* Card 2: Most Recent Update / Past Event */}
+          {/* Card 2: Most Recent Update OR Leaderboards Fallback */}
           {isLoading ? (
             <div className="h-96 rounded-2xl bg-slate-200 animate-pulse" />
           ) : pastEvent ? (
@@ -381,11 +233,35 @@ const OlympiadSection = () => {
           ) : (
             <article
               onClick={() => navigate('/olympiad/top-scorers')}
-              className="flex flex-col bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all p-8 items-center justify-center text-center gap-2 cursor-pointer"
+              className="flex flex-col bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 overflow-hidden group cursor-pointer"
             >
-              <p className="text-xs font-bold uppercase tracking-wider text-purple-700">Official Rankings</p>
-              <h3 className="text-lg font-bold text-enmo-navy">View Top Scorers &amp; Winners</h3>
-              <p className="text-sm text-slate-600">Browse published national, university center, and regional leaderboards.</p>
+              <div className="aspect-video w-full bg-gradient-to-br from-[#0B2545] via-[#0F4C5C] to-teal-700 p-6 flex flex-col justify-between text-white relative overflow-hidden">
+                <div className="flex items-center justify-between">
+                  <span className="px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-teal-400/20 text-teal-200 border border-teal-300/30">
+                    Rankings
+                  </span>
+                  <Trophy className="w-6 h-6 text-white/40" />
+                </div>
+                <p className="text-lg font-extrabold leading-snug">
+                  Official Top Scorers &amp; Winners
+                </p>
+                <div className="absolute -right-8 -bottom-8 w-28 h-28 rounded-full bg-white/5 pointer-events-none" />
+              </div>
+              <div className="flex-1 p-6 flex flex-col justify-between gap-4">
+                <div className="space-y-2">
+                  <p className="text-xs font-bold uppercase tracking-wider text-teal-700">Official Leaderboards</p>
+                  <h3 className="text-lg font-bold text-enmo-navy group-hover:text-enmo-blue transition-colors">
+                    View Top Scorers &amp; Winners
+                  </h3>
+                  <p className="text-sm text-slate-600 leading-relaxed">
+                    Browse published national, university center, and regional leaderboards plus the Hall of Fame.
+                  </p>
+                </div>
+                <div className="pt-4 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-enmo-blue">
+                  <span>Open Leaderboards</span>
+                  <span>&rarr;</span>
+                </div>
+              </div>
             </article>
           )}
 

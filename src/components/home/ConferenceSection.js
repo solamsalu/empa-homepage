@@ -61,7 +61,7 @@ const ConferenceSection = () => {
         {/* Centered Header (matches Olympiad Section!) */}
         <div className="text-center max-w-2xl mx-auto space-y-2.5">
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider text-enmo-gold-text bg-enmo-gold-soft border border-enmo-gold/30">
-            <Sparkles size={13} className="text-enmo-gold" />
+            <Calendar size={13} className="text-enmo-gold" />
             Scientific Gatherings &amp; Events
           </span>
           <h2 className="text-3xl sm:text-4xl font-extrabold text-enmo-navy tracking-tight leading-tight">

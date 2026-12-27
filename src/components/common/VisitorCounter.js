@@ -1,7 +1,7 @@
 // src/components/common/VisitorCounter.js
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
-import AnimatedCounter from './AnimatedCounter'; 
+import AnimatedCounter from './AnimatedCounter';
 import { API_BASE_URL } from '../../utils/constants';
 /**
  * VisitorCounter Component
@@ -50,7 +50,7 @@ const VisitorCounter = () => {
     return (
         <>
             <AnimatedCounter value={visitorCount} suffix="+" />
-            <p className="mt-2 text-lg text-gray-600 font-medium">Total Visitors</p>
+            <p className="mt-2 text-base font-bold text-enmo-navy">Total Visitors</p>
         </>
     );
 };

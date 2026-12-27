@@ -147,7 +147,7 @@ export default function OlympiadHub() {
             >
               {/* Gold Pill Badge */}
               <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-enmo-gold/20 border border-enmo-gold/50 text-amber-300 text-xs font-extrabold tracking-wider uppercase shadow-md backdrop-blur-md">
-                <Sparkles className="w-3.5 h-3.5 text-amber-300 animate-pulse" />
+                <Trophy className="w-3.5 h-3.5 text-amber-300 animate-pulse" />
                 <span>{activeCycle?.title || 'Ethiopian National Mathematics Olympiad'}</span>
               </div>
 

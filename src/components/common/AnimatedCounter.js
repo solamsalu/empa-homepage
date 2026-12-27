@@ -25,7 +25,7 @@ const AnimatedCounter = ({ value, suffix = '', className = '' }) => {
             ref={ref}
             initial={{ opacity: 0, y: 20 }}
             animate={controls}
-            className={`text-4xl sm:text-5xl font-extrabold text-blue-800 ${className}`}
+            className={`text-4xl sm:text-5xl font-extrabold text-enmo-navy tabular-nums ${className}`}
         >
             <Counter from={0} to={value} />
             {suffix}

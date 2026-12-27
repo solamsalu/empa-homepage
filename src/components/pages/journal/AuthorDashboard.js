@@ -169,14 +169,14 @@ const AuthorDashboard = () => {
             {/* Header Section */}
             <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 border-b pb-8">
                 <div className="space-y-1">
-                    <h2 className="text-4xl font-black text-slate-900 tracking-tight leading-none uppercase">Author Portal</h2>
-                    <p className="text-slate-500 text-lg">Welcome, {userName}. Monitor your research submissions and editorial progress.</p>
+                    <h2 className="text-3xl font-extrabold text-enmo-navy tracking-tight">Author Workspace</h2>
+                    <p className="text-slate-500 text-sm">Welcome, {userName}. Monitor your research submissions and peer-review progress.</p>
                 </div>
 
                 <div className="flex items-center gap-4">
-                    <PrimaryButton onClick={() => setFormVisible(true)} className="flex items-center gap-2 px-8 py-3.5 rounded-2xl shadow-lg">
-                        <FilePlus2 size={20} />
-                        <span className="font-bold uppercase tracking-wider text-xs">New Submission</span>
+                    <PrimaryButton onClick={() => setFormVisible(true)} className="flex items-center gap-2 px-6 py-3 rounded-xl shadow bg-enmo-gold text-enmo-navy font-bold text-xs">
+                        <FilePlus2 size={18} />
+                        <span>New Manuscript</span>
                     </PrimaryButton>
                 </div>
             </header>
@@ -448,7 +448,7 @@ const AuthorDashboard = () => {
                 ) : (
                     <div className="grid gap-12">
                         {submissions.map(p => (
-                            <div key={p.id} className="bg-white border border-slate-200 rounded-[2.5rem] shadow-sm hover:shadow-xl transition-all overflow-hidden border-t-4 border-t-slate-900">
+                            <div key={p.id} className="bg-white border border-slate-200 border-t-4 border-t-enmo-navy rounded-2xl shadow-sm hover:shadow-xl transition-all overflow-hidden">
                                 <div className="p-8 md:p-12 space-y-8">
                                     <div className="flex flex-col lg:flex-row justify-between items-start gap-12">
                                         <div className="flex-1 space-y-6">
@@ -472,11 +472,10 @@ const AuthorDashboard = () => {
                                                         href={`${STATIC_ASSETS_BASE_URL}/uploads/${(p.production_file_url || p.manuscript_file_url || '').replace(/^(\/?uploads\/)/, "")}`}
                                                         target="_blank"
                                                         rel="noopener noreferrer"
-                                                        className={`flex items-center justify-center gap-2 px-6 py-3 border-2 font-black text-xs rounded-xl uppercase tracking-widest transition-all ${
-                                                            p.production_file_url
-                                                                ? "border-orange-200 bg-orange-50 text-orange-700 hover:bg-orange-100"
-                                                                : "border-slate-100 text-slate-600 hover:bg-slate-50"
-                                                        }`}
+                                                        className={`flex items-center justify-center gap-2 px-6 py-3 border-2 font-black text-xs rounded-xl uppercase tracking-widest transition-all ${p.production_file_url
+                                                            ? "border-orange-200 bg-orange-50 text-orange-700 hover:bg-orange-100"
+                                                            : "border-slate-100 text-slate-600 hover:bg-slate-50"
+                                                            }`}
                                                     >
                                                         <Download size={16} />
                                                         {p.production_file_url ? "Download Galley Proof" : "Download Manuscript"}
@@ -545,100 +544,99 @@ const AuthorDashboard = () => {
                                             {/* --- ANONYMOUS EDITORIAL & REVIEWER EVALUATION REPORT ---                  */}
                                             {/* REMOVED AFTER PUBLICATION: Only displays while active or in revision      */}
                                             {/* ========================================================================= */}
-                                            {normalize(p.status) !== 'PUBLISHED' && 
-                                             (normalize(p.status).includes('REJECT') || 
-                                              normalize(p.status).includes('REVISION') || 
-                                              normalize(p.status) === 'REVISIONSUBMITTED' || 
-                                              p.editor_decision_notes || 
-                                              p.ae_comments_for_author || 
-                                              (p.reviews && p.reviews.length > 0)) && (
-                                                <div className="mt-8 p-6 md:p-8 bg-slate-50 border border-slate-200 rounded-3xl space-y-6 shadow-inner">
-                                                    <div className="flex items-center gap-2 text-indigo-900 font-black uppercase tracking-wider text-xs border-b border-slate-200 pb-3">
-                                                        <ClipboardCheck size={18} className="text-indigo-600" />
-                                                        <span>Official Peer Review & Editorial Evaluation Report</span>
-                                                    </div>
-
-                                                    {/* 1. Managing Editor / Editorial Committee Directive */}
-                                                    {p.editor_decision_notes && (
-                                                        <div className="space-y-2">
-                                                            <span className="text-[10px] font-black text-indigo-600 uppercase tracking-widest block">
-                                                                Managing Editor Decision & Instructions:
-                                                            </span>
-                                                            <div className="p-5 bg-white rounded-2xl border border-indigo-100 text-slate-800 leading-relaxed shadow-sm font-serif">
-                                                                <LatexRenderer content={p.editor_decision_notes} />
-                                                            </div>
+                                            {normalize(p.status) !== 'PUBLISHED' &&
+                                                (normalize(p.status).includes('REJECT') ||
+                                                    normalize(p.status).includes('REVISION') ||
+                                                    normalize(p.status) === 'REVISIONSUBMITTED' ||
+                                                    p.editor_decision_notes ||
+                                                    p.ae_comments_for_author ||
+                                                    (p.reviews && p.reviews.length > 0)) && (
+                                                    <div className="mt-8 p-6 md:p-8 bg-slate-50 border border-slate-200 rounded-3xl space-y-6 shadow-inner">
+                                                        <div className="flex items-center gap-2 text-indigo-900 font-black uppercase tracking-wider text-xs border-b border-slate-200 pb-3">
+                                                            <ClipboardCheck size={18} className="text-indigo-600" />
+                                                            <span>Official Peer Review & Editorial Evaluation Report</span>
                                                         </div>
-                                                    )}
 
-                                                    
-                                                    {/* Handling Associate Editor Remarks (Visible to Author) */}
-                                                    {(p.ae_comments_for_author || p.ae_recommendation) && (
-                                                        <div className="space-y-2">
-                                                            <span className="text-[10px] font-black text-blue-600 uppercase tracking-widest block">
-                                                                Handling Associate Editor Remarks:
-                                                            </span>
-                                                            <div className="p-5 bg-white rounded-2xl border border-blue-100 text-slate-800 leading-relaxed shadow-sm font-serif space-y-2">
-                                                                {p.ae_recommendation && (
-                                                                    <p className="font-bold text-xs text-blue-900">
-                                                                        Editorial Verdict Recommendation: <span className="underline">{p.ae_recommendation}</span>
-                                                                    </p>
-                                                                )}
-                                                                {p.ae_comments_for_author ? (
-                                                                    <LatexRenderer content={p.ae_comments_for_author} />
-                                                                ) : (
-                                                                    <p className="text-xs text-slate-500 italic">The Associate Editor has submitted their recommendation to the Managing Editor.</p>
-                                                                )}
+                                                        {/* 1. Managing Editor / Editorial Committee Directive */}
+                                                        {p.editor_decision_notes && (
+                                                            <div className="space-y-2">
+                                                                <span className="text-[10px] font-black text-indigo-600 uppercase tracking-widest block">
+                                                                    Managing Editor Decision & Instructions:
+                                                                </span>
+                                                                <div className="p-5 bg-white rounded-2xl border border-indigo-100 text-slate-800 leading-relaxed shadow-sm font-serif">
+                                                                    <LatexRenderer content={p.editor_decision_notes} />
+                                                                </div>
                                                             </div>
-                                                        </div>
-                                                    )}
+                                                        )}
 
 
-                                                    {p.reviews && p.reviews.length > 0 ? (
-                                                        <div className="space-y-4">
-                                                            <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest block">
-                                                                Blind Expert Reviewer Feedback:
-                                                            </span>
-                                                            <div className="grid gap-4">
-                                                                {p.reviews.map((rev, idx) => (
-                                                                    <div key={idx} className="p-5 bg-white rounded-2xl border border-slate-200 shadow-sm space-y-3">
-                                                                        <div className="flex justify-between items-center border-b border-slate-100 pb-2">
-                                                                            <div className="flex items-center gap-2">
-                                                                                <div className="w-6 h-6 rounded-full bg-indigo-600 text-white flex items-center justify-center text-[10px] font-bold">
-                                                                                    R{idx + 1}
+                                                        {/* Handling Associate Editor Remarks (Visible to Author) */}
+                                                        {(p.ae_comments_for_author || p.ae_recommendation) && (
+                                                            <div className="space-y-2">
+                                                                <span className="text-[10px] font-black text-blue-600 uppercase tracking-widest block">
+                                                                    Handling Associate Editor Remarks:
+                                                                </span>
+                                                                <div className="p-5 bg-white rounded-2xl border border-blue-100 text-slate-800 leading-relaxed shadow-sm font-serif space-y-2">
+                                                                    {p.ae_recommendation && (
+                                                                        <p className="font-bold text-xs text-blue-900">
+                                                                            Editorial Verdict Recommendation: <span className="underline">{p.ae_recommendation}</span>
+                                                                        </p>
+                                                                    )}
+                                                                    {p.ae_comments_for_author ? (
+                                                                        <LatexRenderer content={p.ae_comments_for_author} />
+                                                                    ) : (
+                                                                        <p className="text-xs text-slate-500 italic">The Associate Editor has submitted their recommendation to the Managing Editor.</p>
+                                                                    )}
+                                                                </div>
+                                                            </div>
+                                                        )}
+
+
+                                                        {p.reviews && p.reviews.length > 0 ? (
+                                                            <div className="space-y-4">
+                                                                <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest block">
+                                                                    Blind Expert Reviewer Feedback:
+                                                                </span>
+                                                                <div className="grid gap-4">
+                                                                    {p.reviews.map((rev, idx) => (
+                                                                        <div key={idx} className="p-5 bg-white rounded-2xl border border-slate-200 shadow-sm space-y-3">
+                                                                            <div className="flex justify-between items-center border-b border-slate-100 pb-2">
+                                                                                <div className="flex items-center gap-2">
+                                                                                    <div className="w-6 h-6 rounded-full bg-indigo-600 text-white flex items-center justify-center text-[10px] font-bold">
+                                                                                        R{idx + 1}
+                                                                                    </div>
+                                                                                    <span className="text-xs font-bold text-slate-800">
+                                                                                        Anonymous Reviewer {idx + 1} (Round {rev.round_number || 1})
+                                                                                    </span>
                                                                                 </div>
-                                                                                <span className="text-xs font-bold text-slate-800">
-                                                                                    Anonymous Reviewer {idx + 1} (Round {rev.round_number || 1})
-                                                                                </span>
-                                                                            </div>
-                                                                            {rev.recommendation && (
-                                                                                <span className={`text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full ${
-                                                                                    rev.recommendation.toLowerCase().includes('reject')
+                                                                                {rev.recommendation && (
+                                                                                    <span className={`text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full ${rev.recommendation.toLowerCase().includes('reject')
                                                                                         ? 'bg-rose-100 text-rose-700'
                                                                                         : rev.recommendation.toLowerCase().includes('revision')
                                                                                             ? 'bg-amber-100 text-amber-700'
                                                                                             : 'bg-emerald-100 text-emerald-700'
-                                                                                }`}>
-                                                                                    Recommendation: {rev.recommendation}
-                                                                                </span>
-                                                                            )}
-                                                                        </div>
+                                                                                        }`}>
+                                                                                        Recommendation: {rev.recommendation}
+                                                                                    </span>
+                                                                                )}
+                                                                            </div>
 
-                                                                        {/* ✅ RENDER REVIEWER RUBRICS ON AUTHOR DASHBOARD */}
-                                                                        <RubricScoreDisplay rawScores={rev.rubric_scores} />
+                                                                            {/* ✅ RENDER REVIEWER RUBRICS ON AUTHOR DASHBOARD */}
+                                                                            <RubricScoreDisplay rawScores={rev.rubric_scores} />
 
-                                                                        <div className="text-sm text-slate-700 leading-relaxed font-serif pt-1">
-                                                                            <span className="text-[9px] font-black text-slate-400 uppercase block mb-1">Reviewer Comments:</span>
-                                                                            <LatexRenderer content={rev.comments_for_author || "No specific author comments provided."} />
+                                                                            <div className="text-sm text-slate-700 leading-relaxed font-serif pt-1">
+                                                                                <span className="text-[9px] font-black text-slate-400 uppercase block mb-1">Reviewer Comments:</span>
+                                                                                <LatexRenderer content={rev.comments_for_author || "No specific author comments provided."} />
+                                                                            </div>
                                                                         </div>
-                                                                    </div>
-                                                                ))}
+                                                                    ))}
+                                                                </div>
                                                             </div>
-                                                        </div>
-                                                    ) : (
-                                                        <p className="text-xs text-slate-400 italic">Peer reviewer reports will be visible here once compiled by the editorial office.</p>
-                                                    )}
-                                                </div>
-                                            )}
+                                                        ) : (
+                                                            <p className="text-xs text-slate-400 italic">Peer reviewer reports will be visible here once compiled by the editorial office.</p>
+                                                        )}
+                                                    </div>
+                                                )}
                                         </div>
 
                                         {/* Published Badge Side */}

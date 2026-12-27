@@ -92,7 +92,9 @@ const EditorDashboard = () => {
                     canAccess(tab) && (
                         <button key={tab} onClick={() => setActiveTab(tab)}
                             className={`flex items-center gap-2 px-6 py-3 border-b-2 font-medium transition-all whitespace-nowrap
-                            ${activeTab === tab ? 'border-blue-600 text-blue-700 bg-blue-50' : 'border-transparent text-gray-500 hover:text-gray-700 hover:bg-gray-50'}`}>
+                            ${activeTab === tab.id
+                                    ? 'border-enmo-navy text-enmo-navy bg-slate-50 font-bold'
+                                    : 'border-transparent text-slate-500 hover:text-slate-700'}`}>
                             <span className="capitalize">{tab}</span>
                             <span className={`px-2 py-0.5 rounded-full text-xs ml-2 ${activeTab === tab ? 'bg-blue-200 text-blue-800' : 'bg-gray-200 text-gray-700'}`}>
                                 {filteredPapers[tab]?.length || 0}

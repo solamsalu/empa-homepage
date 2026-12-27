@@ -44,7 +44,7 @@ const MembershipSection = () => {
           {/* Left CTA Column */}
           <div className="lg:col-span-5 text-center lg:text-left space-y-5">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider text-amber-300 bg-enmo-gold/20 border border-amber-300/30">
-              <Sparkles size={13} />
+              <Users size={13} />
               EMPA Membership
             </span>
             <h2 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight leading-tight">

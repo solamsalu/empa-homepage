@@ -1,5 +1,5 @@
 // import React from 'react';
-import { Target, Eye, Sparkles, Compass } from 'lucide-react';
+import { Target, Eye, ShieldCheck, Compass } from 'lucide-react';
 
 const pillars = [
   {
@@ -19,7 +19,7 @@ const pillars = [
   {
     title: 'Our Core Values',
     text: 'We are guided by Excellence, Collaboration, Integrity, and Community Engagement in every research, educational, and olympiad initiative we undertake.',
-    Icon: Sparkles,
+    Icon: ShieldCheck,
     iconCls: 'bg-amber-50 text-enmo-gold-text border-amber-200',
     topBar: 'border-t-enmo-gold',
     chips: ['Excellence', 'Collaboration', 'Integrity', 'Community'],
