@@ -132,7 +132,7 @@ const ConferenceAuthorDashboard = () => {
             onClick={() => { setActiveTab('all'); setCurrentPage(1); }}
             className={`pb-3 text-xs font-bold border-b-2 transition uppercase tracking-wider ${
               activeTab === 'all'
-                ? 'border-blue-600 text-blue-600'
+                ? 'border-enmo-navy text-enmo-navy'
                 : 'border-transparent text-slate-400 hover:text-slate-700'
             }`}
           >
@@ -189,10 +189,10 @@ const ConferenceAuthorDashboard = () => {
               const isAccepted = ['accepted_oral', 'accepted_poster'].includes(paper.status);
 
               return (
-                <div key={paper.id} className="bg-white rounded-3xl border border-slate-200 p-6 md:p-8 shadow-sm hover:border-slate-300 transition">
+                <div key={paper.id} className="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-enmo-navy p-6 md:p-8 shadow-sm hover:border-slate-300 transition">
                   <div className="flex flex-col md:flex-row md:items-center justify-between border-b pb-4 mb-4 gap-2">
                     <div>
-                      <span className="text-[10px] font-black uppercase text-indigo-600 block tracking-wider">
+                      <span className="text-[10px] font-black uppercase text-enmo-gold-text block tracking-wider">
                         CONF-{paper.id} • {paper.conference_title}
                       </span>
                       <h2 className="text-xl font-bold text-slate-900 mt-0.5">
@@ -234,7 +234,7 @@ const ConferenceAuthorDashboard = () => {
                         {paper.certificate_approved ? (
                           <button
                             onClick={() => setCertPaper(paper)}
-                            className="flex items-center gap-1.5 px-3.5 py-2 bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold rounded-xl text-xs transition shadow-sm animate-pulse"
+                            className="flex items-center gap-1.5 px-3.5 py-2  bg-enmo-gold hover:brightness-95 text-enmo-navy font-bold rounded-xl text-xs transition shadow-sm animate-pulse"
                           >
                             <Award size={14} /> Download Certificate
                           </button>
@@ -343,7 +343,7 @@ const ConferenceAuthorDashboard = () => {
                     onClick={() => setCurrentPage(i + 1)}
                     className={`w-8 h-8 rounded-xl text-xs font-bold transition ${
                       currentPage === i + 1 
-                        ? 'bg-blue-600 text-white shadow-sm' 
+                        ? 'bg-enmo-navy text-white shadow-sm' 
                         : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
                     }`}
                   >

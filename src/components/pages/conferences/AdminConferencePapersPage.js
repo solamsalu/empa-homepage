@@ -140,7 +140,7 @@ const EditPaperModal = ({ paper, onClose, onSave }) => {
                         <button 
                             type="submit" 
                             disabled={isSaving} 
-                            className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl flex items-center gap-1.5 shadow-sm disabled:opacity-50"
+                            className="px-5 py-2 bg-enmo-navy hover:bg-enmo-blue text-white font-bold rounded-xl flex items-center gap-1.5 shadow-sm disabled:opacity-50"
                         >
                             <Save size={14} /> {isSaving ? 'Saving...' : 'Save Changes'}
                         </button>
@@ -251,7 +251,7 @@ const AdminConferencePapersPage = () => {
         return (
             <div className="min-h-screen flex items-center justify-center bg-slate-50 font-sans">
                 <div className="text-center space-y-3">
-                    <div className="w-10 h-10 border-2 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto" />
+                    <div className="w-10 h-10 border-2 border-enmo-navy border-t-transparent rounded-full animate-spin mx-auto" />
                     <p className="text-xs font-bold uppercase tracking-widest text-slate-400">Loading Submissions...</p>
                 </div>
             </div>
@@ -291,7 +291,7 @@ const AdminConferencePapersPage = () => {
                 {/* Back Button */}
                 <button
                     onClick={() => navigate('/admin/conferences')}
-                    className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-wider text-blue-600 hover:text-blue-800 transition"
+                    className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-wider text-enmo-blue hover:underline transition"
                 >
                     <ArrowLeft size={16} /> Back to Submission Windows
                 </button>
@@ -299,7 +299,7 @@ const AdminConferencePapersPage = () => {
                 {/* Header Card */}
                 <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                     <div>
-                        <span className="text-[10px] font-black uppercase text-indigo-600 tracking-wider block">
+                        <span className="text-[10px] font-black uppercase text-enmo-gold-text tracking-wider block">
                             Scientific Program Committee
                         </span>
                         <h1 className="text-2xl font-black text-slate-900 mt-1">
@@ -312,7 +312,7 @@ const AdminConferencePapersPage = () => {
 
                     <button
                         onClick={() => navigate('/conferences/manager/dashboard')}
-                        className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-amber-300 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow"
+                        className="px-4 py-2 bg-enmo-navy hover:bg-enmo-blue text-amber-300 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow"
                     >
                         <Eye size={14} /> Open Chair Command Desk
                     </button>

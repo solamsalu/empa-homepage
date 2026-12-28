@@ -138,13 +138,13 @@ const ConferenceReviewerDashboard = () => {
             onClick={() => { setActiveTab('active'); setCurrentPage(1); }}
             className={`pb-3 text-xs font-bold border-b-2 transition uppercase tracking-wider flex items-center gap-2 ${
               activeTab === 'active'
-                ? 'border-blue-600 text-blue-600'
+                ? 'border-enmo-navy text-enmo-navy'
                 : 'border-transparent text-slate-400 hover:text-slate-700'
             }`}
           >
             <span>Assigned Workload</span>
             <span className={`text-[10px] px-2 py-0.5 rounded-full font-black ${
-              activeTab === 'active' ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-500'
+              activeTab === 'active' ? 'bg-enmo-navy/10 text-enmo-navy' : 'bg-slate-100 text-slate-500'
             }`}>
               {active.length}
             </span>
@@ -263,7 +263,7 @@ const ConferenceReviewerDashboard = () => {
                     ) : (
                       <button 
                         onClick={() => setSelectedReview(item)} 
-                        className="px-5 py-2.5 bg-slate-900 hover:bg-blue-600 text-white rounded-xl text-xs font-bold transition shadow-md flex items-center gap-1.5"
+                        className="px-5 py-2.5 bg-enmo-navy hover:bg-enmo-blue text-white rounded-xl text-xs font-bold transition shadow-md flex items-center gap-1.5"
                       >
                         <FileText size={14} /> Conduct Evaluation Form
                       </button>
@@ -442,7 +442,7 @@ const ConferenceReviewerDashboard = () => {
                 <button 
                   type="submit" 
                   disabled={submitting} 
-                  className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2.5 rounded-xl font-bold transition shadow-md disabled:opacity-50"
+                  className="bg-enmo-navy hover:bg-enmo-blue text-white px-6 py-2.5 rounded-xl font-bold transition shadow-md disabled:opacity-50"
                 >
                   {submitting ? 'Transmitting Report...' : 'Submit Evaluation Report'}
                 </button>
