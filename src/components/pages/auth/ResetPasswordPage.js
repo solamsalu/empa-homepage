@@ -3,11 +3,7 @@ import { useParams, Link } from 'react-router-dom';
 import axios from 'axios';
 import { API_BASE_URL } from '../../../utils/constants';
 
-/**
- * ResetPasswordPage Component
- * Allows users to reset their password using a token received via email.
- * The token is extracted from the URL parameters.
- */
+
 const ResetPasswordPage = () => {
     // useParams hook to extract the 'token' from the URL (e.g., /reset-password/YOUR_TOKEN_HERE)
     const { token } = useParams();

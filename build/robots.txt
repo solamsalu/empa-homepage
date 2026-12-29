@@ -1,3 +1,21 @@
 # https://www.robotstxt.org/robotstxt.html
+#User-agent: *
+#Disallow:
+
+
 User-agent: *
-Disallow:
+Allow: /
+
+Disallow: /api/
+Disallow: /olympiad/student/
+Disallow: /olympiad/center/
+Disallow: /olympiad/admin/
+Disallow: /olympiad/verify/
+Disallow: /jempa-portal
+Disallow: /admin-dashboard
+Disallow: /members-dashboard
+Disallow: /conferences/author/
+Disallow: /conferences/reviewer/
+Disallow: /conferences/manager/
+
+Sitemap: https://www.eth-math.org/sitemap.xml

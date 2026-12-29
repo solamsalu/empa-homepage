@@ -3,12 +3,6 @@ import axios from 'axios';
 import { Link } from 'react-router-dom';
 import { API_BASE_URL } from '../../../utils/constants'
 
-/**
- * ForgotPasswordPage Component
- * Provides a form for users to request a password reset email.
- * This page sends the user's email to the backend, which then
- * sends a password reset link (containing a token) to that email.
- */
 const ForgotPasswordPage = () => {
     const [email, setEmail] = useState('');
     const [message, setMessage] = useState('');

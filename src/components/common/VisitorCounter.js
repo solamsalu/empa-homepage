@@ -3,10 +3,7 @@ import React, { useEffect, useState } from 'react';
 import axios from 'axios';
 import AnimatedCounter from './AnimatedCounter';
 import { API_BASE_URL } from '../../utils/constants';
-/**
- * VisitorCounter Component
- * Fetches and displays the current site visitor count using AnimatedCounter for consistent styling.
- */
+
 const VisitorCounter = () => {
     const [visitorCount, setVisitorCount] = useState(0);
     const [loading, setLoading] = useState(true);

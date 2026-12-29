@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://www.eth-math.org/</loc><priority>1.0</priority><changefreq>weekly</changefreq></url>
+  <url><loc>https://www.eth-math.org/olympiad</loc><priority>0.95</priority><changefreq>weekly</changefreq></url>
+  <url><loc>https://www.eth-math.org/olympiad/top-scorers</loc><priority>0.90</priority><changefreq>weekly</changefreq></url>
+  <url><loc>https://www.eth-math.org/olympiad/winners</loc><priority>0.90</priority><changefreq>monthly</changefreq></url>
+  <url><loc>https://www.eth-math.org/olympiad/resources</loc><priority>0.85</priority><changefreq>monthly</changefreq></url>
+  <url><loc>https://www.eth-math.org/olympiad/events</loc><priority>0.85</priority><changefreq>weekly</changefreq></url>
+  <url><loc>https://www.eth-math.org/journals</loc><priority>0.90</priority><changefreq>monthly</changefreq></url>
+  <url><loc>https://www.eth-math.org/conferences</loc><priority>0.90</priority><changefreq>weekly</changefreq></url>
+  <url><loc>https://www.eth-math.org/news</loc><priority>0.80</priority><changefreq>weekly</changefreq></url>
+  <url><loc>https://www.eth-math.org/about</loc><priority>0.75</priority><changefreq>yearly</changefreq></url>
+  <url><loc>https://www.eth-math.org/membership</loc><priority>0.75</priority><changefreq>monthly</changefreq></url>
+  <url><loc>https://www.eth-math.org/resources</loc><priority>0.80</priority><changefreq>monthly</changefreq></url>
+  <url><loc>https://www.eth-math.org/contact</loc><priority>0.70</priority><changefreq>yearly</changefreq></url>
+</urlset>

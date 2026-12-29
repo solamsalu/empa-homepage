@@ -10,43 +10,6 @@ const ArrowRightIcon = ({ className }) => <svg className={className} xmlns="http
 // --- PrimaryButton (Example - use your actual component) ---
 const PrimaryButton = ({ children, onClick, className }) => <button onClick={onClick} className={`bg-amber-500 hover:bg-amber-400 text-white font-bold py-3 px-8 rounded-full shadow-xl transition-all duration-300 ease-in-out transform hover:scale-105 ring-2 ring-transparent hover:ring-white ${className}`}>{children}</button>;
 
-
-// --- 1. CONSOLIDATED SLIDE CONFIGURATION ---
-// This makes it easy to add, remove, or reorder slides in one place.
-// const heroCarouselSlides = [
-//     {
-//         type: 'welcome',
-//         imageUrl: '/images/conference2.jpg', // A welcoming, professional image
-//         title: "Ethiopian Mathematics Professionals Association",
-//         subtitle: "Advancing Mathematical Sciences in Ethiopia",
-//         description: "Empowering our community through collaboration, research, and educational excellence. Join us in shaping the future.",
-//     },
-//     {
-//         type: 'activity',
-//         imageUrl: '/images/conference15.jpg',
-//         title: 'Annual Mathematics Conference',
-//         description: 'Join leading mathematicians for our flagship conference. Explore breakthroughs and network with peers.',
-//         buttonText: "Explore Events",
-//         buttonPath: '/events',
-//     },
-//     {
-//         type: 'activity',
-//         imageUrl: 'https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?q=80&w=2874&auto=format&fit=crop',
-//         title: 'JEMPA: The EMPA Journal',
-//         description: 'Explore cutting-edge research in our peer-reviewed journal. Now accepting submissions.',
-//         buttonText: "View Journals",
-//         buttonPath: '/journals',
-//     },
-//     {
-//         type: 'activity',
-//         imageUrl: '/images/olympiad1.jpg',
-//         title: 'National Mathematics Olympiad',
-//         description: 'We are proud to mentor the next generation of mathematical talent for national and international competitions.',
-//         buttonText: "Discover Olympiad",
-//         buttonPath: '/olympiad',
-//     },
-// ];
-
 const heroCarouselSlides = [
   {
     type: 'welcome',
