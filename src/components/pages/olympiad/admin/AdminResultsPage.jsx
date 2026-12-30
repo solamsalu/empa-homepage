@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ListChecks, ArrowLeft, Download, Shield, Trophy } from 'lucide-react';
+import { ListChecks, ArrowLeft, Download } from 'lucide-react';
 import { apiRequest } from '../services/apiClient';
 import { useAuth } from '../context/AuthContext';
 import usePageMeta from '../hooks/usePageMeta';
@@ -67,9 +67,14 @@ export default function AdminResultsPage() {
 
   useEffect(() => { load(); }, [load]);
 
-  const exportCsv = () => {
+  const exportCsv = async () => {
+  try {
+    const qs = new URLSearchParams({ roundId, status, export: '1' });
+    if (centerId) qs.set('centerId', centerId);
+    const res = await apiRequest(`/center/results?${qs.toString()}`);
+    const exportRows = res.rows || rows;
     const cols = ['national_rank', 'center_rank', 'exam_id', 'full_name', 'grade', 'school_name', 'center_code', 'raw_score', 'percentile', 'attendance_status', 'qualification_status'];
-    const csv = [cols.join(','), ...rows.map((r) => cols.map((c) => safeCsv(r[c])).join(','))].join('\n');
+    const csv = [cols.join(','), ...exportRows.map((r) => cols.map((c) => safeCsv(r[c])).join(','))].join('\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -77,7 +82,10 @@ export default function AdminResultsPage() {
     a.download = `enmo-round-${roundId}-${status}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-  };
+  } catch (e) {
+    setMsg(e.message);
+  }
+};
 
   return (
     <div className="bg-slate-50 min-h-[80vh] pb-16">
@@ -134,6 +142,11 @@ export default function AdminResultsPage() {
           </select>
         </div>
 
+        {rows.length >= 1000 && (
+        <div className="enmo-banner enmo-banner-amber">
+          Showing the top 1,000 rows. Filter by a specific <strong>University Center</strong> to inspect or export complete regional lists.
+        </div>
+      )}
         {/* Results Roster Table */}
         <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
           <table className="w-full text-sm text-left">

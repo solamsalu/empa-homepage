@@ -27,6 +27,14 @@ function CenterDashboard({ centers = [], activeYearId }) {
   const [resetSlip, setResetSlip] = useState(null);
   const [copied, setCopied] = useState(false);
   const [addModal, setAddModal] = useState(false);
+  const [page, setPage] = useState(1);
+  const [meta, setMeta] = useState({
+    total: 0,
+    activatedCount: 0,
+    pendingCount: 0,
+    filteredTotal: 0,
+    totalPages: 1,
+  });
   const [singleForm, setSingleForm] = useState({
     first_name: "",
     father_name: "",
@@ -40,17 +48,31 @@ function CenterDashboard({ centers = [], activeYearId }) {
   });
   const [err, setErr] = useState("");
 
-  const myCenter = centers.find((c) => Number(c.id) === Number(user?.centerId));
+  const myCenter = centers.find(
+    (c) => Number(c.id) === Number(isSuper ? centerId : user?.centerId)
+  );
 
   const loadStudents = useCallback(() => {
-    const qs = new URLSearchParams({ limit: "100" });
+    const qs = new URLSearchParams({ limit: "50", page: String(page) });
     if (activeYearId) qs.set("yearId", String(activeYearId));
     if (isSuper) qs.set("centerId", String(centerId || 1));
     if (search.trim()) qs.set("search", search.trim());
+    if (gradeFilter !== "all") qs.set("grade", gradeFilter);
+    if (statusFilter !== "all") qs.set("accountStatus", statusFilter);
+
     apiRequest(`/center/students?${qs.toString()}`)
-      .then((d) => setStudents(d.rows || []))
+      .then((d) => {
+        setStudents(d.rows || []);
+        setMeta({
+          total: d.total ?? d.rows?.length ?? 0,
+          activatedCount: d.activatedCount ?? 0,
+          pendingCount: d.pendingCount ?? 0,
+          filteredTotal: d.filteredTotal ?? d.total ?? d.rows?.length ?? 0,
+          totalPages: d.totalPages || 1,
+        });
+      })
       .catch((e) => setErr(e.message));
-  }, [isSuper, centerId, search, activeYearId]);
+  }, [isSuper, centerId, search, activeYearId, page, gradeFilter, statusFilter]);
 
   useEffect(() => {
     loadStudents();
@@ -118,16 +140,6 @@ function CenterDashboard({ centers = [], activeYearId }) {
     }
   };
 
-  const visibleStudents = students.filter((s) => {
-    if (gradeFilter !== "all" && String(s.grade) !== gradeFilter) return false;
-    if (statusFilter === "activated" && !s.is_activated) return false;
-    if (statusFilter === "pending" && s.is_activated) return false;
-    return true;
-  });
-
-  const activatedCount = students.filter((s) => s.is_activated).length;
-  const pendingCount = students.length - activatedCount;
-
   return (
     <div className="bg-slate-50 min-h-[85vh] pb-16">
       <section className="bg-gradient-to-br from-[#061528] via-enmo-navy to-[#0F2F57] text-white pt-10 pb-16 px-4 shadow-inner">
@@ -140,10 +152,12 @@ function CenterDashboard({ centers = [], activeYearId }) {
               University Center Coordinator Portal
             </h1>
             <p className="text-xs sm:text-sm text-slate-300">
-              Managing candidate enrollment, activation slips, and score grading for{' '}
+              Managing candidate enrollment, activation slips, and score grading for{" "}
               <strong className="text-white">
                 {myCenter
                   ? `${myCenter.name} (${myCenter.code})`
+                  : isSuper
+                  ? "All Centers (Super Admin View)"
                   : `Center #${user?.centerId}`}
               </strong>
               .
@@ -175,14 +189,19 @@ function CenterDashboard({ centers = [], activeYearId }) {
       </section>
 
       <div className="max-w-7xl mx-auto px-4 -mt-8 space-y-6">
+        {/* True Campus-Wide KPI Cards */}
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
           <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-md flex items-center gap-4">
             <div className="w-12 h-12 rounded-xl bg-blue-50 text-enmo-blue flex items-center justify-center shrink-0">
               <UserPlus className="w-6 h-6" />
             </div>
             <div>
-              <span className="text-xs font-semibold text-slate-500 block">Total Enrolled</span>
-              <span className="text-2xl sm:text-3xl font-extrabold text-enmo-navy enmo-num">{students.length}</span>
+              <span className="text-xs font-semibold text-slate-500 block">
+                Total Enrolled
+              </span>
+              <span className="text-2xl sm:text-3xl font-extrabold text-enmo-navy enmo-num">
+                {meta.total}
+              </span>
             </div>
           </div>
 
@@ -191,8 +210,12 @@ function CenterDashboard({ centers = [], activeYearId }) {
               <Check className="w-6 h-6" />
             </div>
             <div>
-              <span className="text-xs font-semibold text-slate-500 block">Accounts Activated</span>
-              <span className="text-2xl sm:text-3xl font-extrabold text-emerald-700 enmo-num">{activatedCount}</span>
+              <span className="text-xs font-semibold text-slate-500 block">
+                Accounts Activated
+              </span>
+              <span className="text-2xl sm:text-3xl font-extrabold text-emerald-700 enmo-num">
+                {meta.activatedCount}
+              </span>
             </div>
           </div>
 
@@ -201,26 +224,39 @@ function CenterDashboard({ centers = [], activeYearId }) {
               <KeyRound className="w-6 h-6" />
             </div>
             <div>
-              <span className="text-xs font-semibold text-slate-500 block">Pending Activation</span>
-              <span className="text-2xl sm:text-3xl font-extrabold text-amber-700 enmo-num">{pendingCount}</span>
+              <span className="text-xs font-semibold text-slate-500 block">
+                Pending Activation
+              </span>
+              <span className="text-2xl sm:text-3xl font-extrabold text-amber-700 enmo-num">
+                {meta.pendingCount}
+              </span>
             </div>
           </div>
         </div>
 
         {err && (
-          <div role="alert" className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm font-semibold">
+          <div
+            role="alert"
+            className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm font-semibold"
+          >
             {err}
           </div>
         )}
 
+        {/* Search & Filter Toolbar */}
         <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
           {isSuper && centers.length > 0 && (
             <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Campus:</span>
+              <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+                Campus:
+              </span>
               <select
                 className="min-h-[42px] rounded-xl border-slate-300 text-xs font-bold text-enmo-navy focus:border-enmo-blue focus:ring-enmo-blue"
                 value={centerId}
-                onChange={(e) => setCenterId(Number(e.target.value))}
+                onChange={(e) => {
+                  setCenterId(Number(e.target.value));
+                  setPage(1);
+                }}
               >
                 {centers.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -236,7 +272,10 @@ function CenterDashboard({ centers = [], activeYearId }) {
             <input
               type="text"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
               placeholder="Search by student name, Exam ID, or school…"
               className="w-full pl-10 pr-3 min-h-[42px] rounded-xl border-slate-300 text-xs focus:border-enmo-blue focus:ring-enmo-blue"
             />
@@ -246,7 +285,10 @@ function CenterDashboard({ centers = [], activeYearId }) {
             <select
               className="min-h-[42px] rounded-xl border-slate-300 text-xs font-semibold text-slate-700"
               value={gradeFilter}
-              onChange={(e) => setGradeFilter(e.target.value)}
+              onChange={(e) => {
+                setGradeFilter(e.target.value);
+                setPage(1);
+              }}
             >
               <option value="all">All Grades</option>
               {[9, 10, 11, 12].map((g) => (
@@ -259,7 +301,10 @@ function CenterDashboard({ centers = [], activeYearId }) {
             <select
               className="min-h-[42px] rounded-xl border-slate-300 text-xs font-semibold text-slate-700"
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
+              onChange={(e) => {
+                setStatusFilter(e.target.value);
+                setPage(1);
+              }}
             >
               <option value="all">All Statuses</option>
               <option value="activated">Activated Only</option>
@@ -268,7 +313,8 @@ function CenterDashboard({ centers = [], activeYearId }) {
           </div>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+        {/* Roster Table */}
+        <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-x-auto">
           <table className="w-full text-sm text-left">
             <thead className="bg-slate-100 text-enmo-navy font-bold text-xs uppercase tracking-wider border-b border-slate-200">
               <tr>
@@ -281,15 +327,18 @@ function CenterDashboard({ centers = [], activeYearId }) {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {visibleStudents.length === 0 ? (
+              {students.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="p-10 text-center text-slate-400">
                     No student registrations match this campus filter.
                   </td>
                 </tr>
               ) : (
-                visibleStudents.map((s) => (
-                  <tr key={s.id} className="hover:bg-slate-50/80 transition-colors">
+                students.map((s) => (
+                  <tr
+                    key={s.id}
+                    className="hover:bg-slate-50/80 transition-colors"
+                  >
                     <td className="p-4">
                       <span className="font-enmo-mono font-bold text-xs bg-slate-100 text-enmo-navy px-2.5 py-1 rounded-md border border-slate-200">
                         {s.exam_id}
@@ -330,6 +379,35 @@ function CenterDashboard({ centers = [], activeYearId }) {
               )}
             </tbody>
           </table>
+        </div>
+
+        {/* Pagination Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <button
+            type="button"
+            className="enmo-btn enmo-btn-ghost"
+            disabled={page <= 1}
+            onClick={() => {
+              setPage((p) => p - 1);
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+          >
+            &larr; Previous
+          </button>
+          <span className="text-xs font-semibold text-enmo-muted enmo-num">
+            Page {page} of {meta.totalPages} &middot; Total: {meta.filteredTotal} students
+          </span>
+          <button
+            type="button"
+            className="enmo-btn enmo-btn-ghost"
+            disabled={page >= meta.totalPages}
+            onClick={() => {
+              setPage((p) => p + 1);
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+          >
+            Next &rarr;
+          </button>
         </div>
       </div>
 
