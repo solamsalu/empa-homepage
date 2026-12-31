@@ -652,6 +652,7 @@ function CenterDashboard({ centers = [], activeYearId }) {
 export default function CenterRoutes() {
   const { user } = useAuth();
   const [ctx, setCtx] = useState({
+    year: new Date().getFullYear(),
     yearId: 1,
     centerId: null,
     centerCode: "AAU",
@@ -675,6 +676,7 @@ export default function CenterRoutes() {
             ? await apiRequest("/admin/rounds").catch(() => null)
             : null;
         setCtx({
+          year: m.activeYear || new Date().getFullYear(),
           yearId: m.activeYearId || 1,
           centerId: user?.centerId || ctr?.id || 1,
           centerCode: ctr?.code || "AAU",
@@ -704,6 +706,7 @@ export default function CenterRoutes() {
           path="bulk-upload"
           element={
             <CenterBulkUpload
+              activeYear={ctx.year}
               activeYearId={ctx.yearId}
               defaultCenterId={ctx.centerId}
               centerCode={ctx.centerCode}
